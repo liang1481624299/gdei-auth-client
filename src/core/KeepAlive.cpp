@@ -157,7 +157,7 @@ void KeepAlive::onLoginFinished(bool ok, QString message) {
         m_log->warning(tr("Re-authentication failed: %1 / 重新认证失败：%1").arg(message));
     }
     if (m_reconnectAttempts >= MAX_ATTEMPTS_WARN) {
-        emit keepAliveError(QStringLiteral("events.keepAliveReconnectExhausted"));
+        emit keepAliveError(QStringLiteral("keepalive.reasonReconnectExhausted"));
     }
     scheduleReconnectRetry();
 }

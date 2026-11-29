@@ -399,6 +399,7 @@ void I18n::buildDictionaries() {
     zhCN["events.source.keepalive"] = "来源：保活";
     zhCN["events.source.network"] = "来源：网络";
     zhCN["events.source.config"] = "来源：设置";
+    zhCN["events.source.diagnostics"] = "来源：诊断";
     zhCN["auth.reconnectSuccess"] = "重新认证成功";
     zhCN["auth.reconnectSuccessMessage"] = "已恢复校园网连接。";
     zhCN["auth.reconnectFailed"] = "重新认证失败";
@@ -435,6 +436,7 @@ void I18n::buildDictionaries() {
     zhCN["keepalive.retry"] = "正在重新认证";
     zhCN["keepalive.retryMessage"] = "检测到离线，正在重新认证。";
     zhCN["keepalive.reasonProbeFailed"] = "在线探测失败，详情请查看日志。";
+    zhCN["keepalive.reasonReconnectExhausted"] = "已达到最大重试次数，将继续按最长间隔重试。";
     zhCN["network.recovered"] = "校园网已恢复";
     zhCN["network.recoveredMessage"] = "校园网连接已恢复。";
     zhCN["network.offline"] = "校园网已离线";
@@ -1002,6 +1004,7 @@ void I18n::buildDictionaries() {
     zhTW["events.source.keepalive"] = "來源：保活";
     zhTW["events.source.network"] = "來源：網路";
     zhTW["events.source.config"] = "來源：設定";
+    zhTW["events.source.diagnostics"] = "來源：診斷";
     zhTW["auth.reconnectSuccess"] = "重新認證成功";
     zhTW["auth.reconnectSuccessMessage"] = "已恢復校園網連線。";
     zhTW["auth.reconnectFailed"] = "重新認證失敗";
@@ -1037,6 +1040,7 @@ void I18n::buildDictionaries() {
     zhTW["keepalive.retry"] = "正在重新認證";
     zhTW["keepalive.retryMessage"] = "偵測到離線，正在重新認證。";
     zhTW["keepalive.reasonProbeFailed"] = "線上探測失敗，詳情請查看日誌。";
+    zhTW["keepalive.reasonReconnectExhausted"] = "已達最大重試次數，將繼續以最長間隔重試。";
     zhTW["network.recovered"] = "校園網已恢復";
     zhTW["network.recoveredMessage"] = "校園網連線已恢復。";
     zhTW["network.offline"] = "校園網已離線";
@@ -1603,6 +1607,7 @@ void I18n::buildDictionaries() {
     enGB["events.source.keepalive"] = "Source: Keep-alive";
     enGB["events.source.network"] = "Source: Network";
     enGB["events.source.config"] = "Source: Settings";
+    enGB["events.source.diagnostics"] = "Source: Diagnostics";
     enGB["auth.reconnectSuccess"] = "Re-authenticated";
     enGB["auth.reconnectSuccessMessage"] = "Campus network connection restored.";
     enGB["auth.reconnectFailed"] = "Re-authentication failed";
@@ -1638,6 +1643,7 @@ void I18n::buildDictionaries() {
     enGB["keepalive.retry"] = "Re-authenticating";
     enGB["keepalive.retryMessage"] = "Offline detected. Re-authenticating now.";
     enGB["keepalive.reasonProbeFailed"] = "The online probe failed. Check the log for details.";
+    enGB["keepalive.reasonReconnectExhausted"] = "The maximum retry count was reached; retries continue at the longest interval.";
     enGB["network.recovered"] = "Campus network restored";
     enGB["network.recoveredMessage"] = "The campus network connection has been restored.";
     enGB["network.offline"] = "Campus network offline";
@@ -2204,6 +2210,7 @@ void I18n::buildDictionaries() {
     ja["events.source.keepalive"] = "ソース：キープアライブ";
     ja["events.source.network"] = "ソース：ネットワーク";
     ja["events.source.config"] = "ソース：設定";
+    ja["events.source.diagnostics"] = "ソース：診断";
     ja["auth.reconnectSuccess"] = "再認証に成功";
     ja["auth.reconnectSuccessMessage"] = "キャンパスネットワークへ再接続しました。";
     ja["auth.reconnectFailed"] = "再認証に失敗";
@@ -2239,6 +2246,7 @@ void I18n::buildDictionaries() {
     ja["keepalive.retry"] = "再認証しています";
     ja["keepalive.retryMessage"] = "オフラインを検出したため、再認証しています。";
     ja["keepalive.reasonProbeFailed"] = "オンラインプローブに失敗しました。詳細はログを確認してください。";
+    ja["keepalive.reasonReconnectExhausted"] = "最大リトライ回数に達しました。最長間隔で再試行を続けます。";
     ja["network.recovered"] = "キャンパスネットワーク復帰";
     ja["network.recoveredMessage"] = "キャンパスネットワークへの接続が復帰しました。";
     ja["network.offline"] = "キャンパスネットワークはオフラインです";
