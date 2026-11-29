@@ -67,6 +67,7 @@ set(APP_SOURCES
     src/core/secretstore_fallback.cpp
     src/core/ConfigStore.cpp
     src/core/LocalDeviceStore.cpp
+    src/core/LanAssetStore.cpp
     src/core/BodyDecoder.cpp
     src/core/CertificateStore.cpp
     src/core/FormEncoding.cpp
@@ -74,11 +75,19 @@ set(APP_SOURCES
     src/core/PortalClient.cpp
     src/core/DevicePortalClient.cpp
     src/core/AccountPortalClient.cpp
+    src/core/OcrBridge.cpp
     src/core/NicSelector.cpp
     src/platform/RouteBinder.cpp
     src/core/SelfServiceCodec.cpp
     src/core/KeepAlive.cpp
     src/core/I18n.cpp
+    src/net/DnsCodec.cpp
+    src/net/NetbiosName.cpp
+    src/net/NeighborCache.cpp
+    src/net/OuiDatabase.cpp
+    src/net/ServiceProbe.cpp
+    src/net/SsdpProbe.cpp
+    src/net/LanDiscovery.cpp
     src/app/AuthController.cpp
     src/app/DeviceController.cpp
     src/app/AccountController.cpp
@@ -91,6 +100,8 @@ set(APP_SOURCES
     src/app/EventBridge.cpp
     src/app/LogController.cpp
     src/app/AppController.cpp
+    src/app/LanDiscoveryController.cpp
+    src/app/DeviceMergeController.cpp
 )
 
 set(APP_HEADERS
@@ -100,6 +111,7 @@ set(APP_HEADERS
     src/core/SecretStore.hpp
     src/core/ConfigStore.hpp
     src/core/LocalDeviceStore.hpp
+    src/core/LanAssetStore.hpp
     src/core/BodyDecoder.hpp
     src/core/CertificateStore.hpp
     src/core/FormEncoding.hpp
@@ -107,11 +119,19 @@ set(APP_HEADERS
     src/core/PortalClient.hpp
     src/core/DevicePortalClient.hpp
     src/core/AccountPortalClient.hpp
+    src/core/OcrBridge.hpp
     src/core/NicSelector.hpp
     src/platform/RouteBinder.hpp
     src/core/SelfServiceCodec.hpp
     src/core/KeepAlive.hpp
     src/core/I18n.hpp
+    src/net/DnsCodec.hpp
+    src/net/NetbiosName.hpp
+    src/net/NeighborCache.hpp
+    src/net/OuiDatabase.hpp
+    src/net/ServiceProbe.hpp
+    src/net/SsdpProbe.hpp
+    src/net/LanDiscovery.hpp
     src/app/AuthController.hpp
     src/app/DeviceController.hpp
     src/app/AccountController.hpp
@@ -125,6 +145,8 @@ set(APP_HEADERS
     src/app/EventBridge.hpp
     src/app/LogController.hpp
     src/app/AppController.hpp
+    src/app/LanDiscoveryController.hpp
+    src/app/DeviceMergeController.hpp
     src/core/msvc_stdext_compat.hpp
 )
 if(WIN32)
@@ -159,12 +181,15 @@ qt_add_qml_module(gdei-auth-client
         qml/pages/DevicesPage.qml
         qml/pages/DiscoverPage.qml
         qml/pages/MinePage.qml
+        qml/pages/SettingsPage.qml
         qml/pages/AdvancedSettingsPage.qml
         qml/pages/EventLogPage.qml
         qml/pages/LogPage.qml
         qml/pages/AboutPage.qml
         qml/pages/RemoteDevicesPage.qml
         qml/pages/DiagnosticsPage.qml
+        qml/pages/LanDiscoveryPage.qml
+        qml/pages/DeviceDetailPage.qml
         qml/theme/Theme.qml
         qml/components/BaseCard.qml
         qml/components/StatusListCard.qml

@@ -23,8 +23,12 @@
 #include <QFontDatabase>
 #include <QFont>
 #include <QStringList>
+#include <QTimer>
 
 #include "app/AppController.hpp"
+#include "app/DeviceMergeController.hpp"
+#include "app/LanDiscoveryController.hpp"
+#include "core/OcrBridge.hpp"
 #include "app/AccountController.hpp"
 #include "app/AuthController.hpp"
 #include "app/DeviceController.hpp"
@@ -37,6 +41,7 @@
 #include "app/SessionController.hpp"
 #include "core/CertificateStore.hpp"
 #include "core/ConfigStore.hpp"
+#include "core/LanAssetStore.hpp"
 #include "core/PortalClient.hpp"
 #include "core/I18n.hpp"
 #include "core/Logger.hpp"
@@ -52,8 +57,12 @@ using GdeiApplication = QApplication;
 using GdeiApplication = QGuiApplication;
 #endif
 
-// TEMP diagnostic: append stage trace to a plain TEMP file (no QStandardPaths/Org dependency).
-// 临时诊断：把阶段轨迹写到 TEMP 下的纯文件，避免早期路径解析问题。
+// 阶段轨迹诊断：默认关闭。仅在显式定义 GDEI_DEBUG_STAGE（排障构建）时，
+// 才把启动阶段追加写入 TEMP/gdei-stage.log 并安装全局 message handler；
+// 常规 / Release 构建下 gcStage 为空内联，不落盘、不常驻 handler。
+// Stage trace diagnostics: OFF by default. Define GDEI_DEBUG_STAGE only for
+// troubleshooting builds; normal/Release builds get an empty inline stub.
+#if defined(GDEI_DEBUG_STAGE)
 static void gcStage(const QString& msg) {
     QFile file(QDir::tempPath() + QStringLiteral("/gdei-stage.log"));
     if (file.open(QIODevice::Append | QIODevice::Text)) {
@@ -74,6 +83,9 @@ static void gcDiagnosticHandler(QtMsgType type, const QMessageLogContext&, const
     }
     gcStage(QStringLiteral("[%1] %2").arg(QString::fromLatin1(level), msg));
 }
+#else
+static inline void gcStage(const QString&) {}
+#endif
 
 // 内置字体：从编译进 qrc 的字体文件注册到 QFontDatabase，保证无外部字体依赖时
 // 中文 / 英文 / 日语 / 繁体中文都能正确渲染。资源前缀与 qt_add_qml_module 一致。
@@ -106,7 +118,9 @@ static void gcRegisterBundledFonts() {
 }
 
 int main(int argc, char* argv[]) {
+#if defined(GDEI_DEBUG_STAGE)
     qInstallMessageHandler(gcDiagnosticHandler);
+#endif
     gcStage(QStringLiteral("=== main entered ==="));
     GdeiApplication app(argc, argv);
     gcStage(QStringLiteral("app created"));
@@ -170,7 +184,10 @@ int main(int argc, char* argv[]) {
 
     AuthController auth(&config, &logger, &i18n);
     LogController logs(&logger);
-    DeviceController portalDevices(&config, &logger, &i18n);
+    // 验证码 OCR 侧车：识别结果由控制器编排静默提交；缺运行时自动降级手输。
+    // Captcha OCR sidecar: controller orchestrates silent submission; degrades to manual.
+    OcrBridge ocrBridge(&config, &logger);
+    DeviceController portalDevices(&config, &logger, &i18n, &ocrBridge);
     AccountController account(&config, &logger, &i18n);
     SessionController session(&auth, &config, &i18n);
     LocalDeviceController localDevices(&config, &auth, &i18n);
@@ -190,10 +207,57 @@ int main(int argc, char* argv[]) {
     EventBridge eventBridge(&events, &auth, &session, &localDevices,
                             &portalDevices, &network, &config,
                             auth.keepAlive(), auth.portal());
+    // 内网发现：登录成功后按设置自动开始（VPN/隧道网段在引擎内被排除）。
+    // LAN discovery: starts automatically after sign-in when enabled; tunnel/VPN
+    // subnets are filtered out inside the engine.
+    LanDiscoveryController lanDiscovery(&logger);
+    // 本地设备台账：把「这台机器叫什么」记在本地，下次登录直接补全。
+    // Local ledger: remembers device names across restarts, no server involved.
+    LanAssetStore lanAssets;
+    lanAssets.load();
+    // 「设备」页的三路合并视图：门户设备 × 内网发现 × 本地台账。
+    // Three-way merged view for the Devices tab.
+    DeviceMergeController deviceMerge(&portalDevices, &lanDiscovery, &lanAssets);
+    // 昵称与账号指纹：昵称随身份广播，指纹只用于「我的设备」分组。
+    // Nickname rides the identity blob; the tag only groups same-account devices.
+    lanDiscovery.setNickname(config.discoverNickname());
+    QObject::connect(&config, &ConfigStore::discoverNicknameChanged, &lanDiscovery, [&] {
+        lanDiscovery.setNickname(config.discoverNickname());
+    });
+    auto refreshAccount = [&] {
+        const QString user = config.username();
+        const QString pass = config.password();
+        if (user.isEmpty() || pass.isEmpty()) {
+            lanDiscovery.clearAccount();
+        } else {
+            lanDiscovery.setAccount(user, pass);
+        }
+    };
+    QObject::connect(&config, &ConfigStore::usernameChanged, &lanDiscovery, refreshAccount);
+    QObject::connect(&config, &ConfigStore::passwordChanged, &lanDiscovery, refreshAccount);
+    refreshAccount();
+
+    // 自动开始：已通过 captive 认证或已登录应用会话，即视为处在校内二层环境。
+    // Auto-start once captive auth is online or the app session is signed in.
+    auto startIfWanted = [&] {
+        if (!config.discoverAutoStart() || lanDiscovery.running())
+            return;
+        // 网络环境门禁：仅校内二层 LAN 启用发现；VPN/隧道/外网或仅有隧道网卡时不拉引擎。
+        // Network gate: discovery starts only on the campus L2 LAN; VPN/tunnel/external
+        // or a tunnel-only adapter set keeps the engine stopped.
+        if (!network.hasEligibleLanNic())
+            return;
+        if (auth.online() || session.loggedIn())
+            lanDiscovery.start();
+    };
+    QObject::connect(&auth, &AuthController::onlineChanged, &lanDiscovery, startIfWanted);
+    QObject::connect(&session, &SessionController::loggedInChanged, &lanDiscovery, startIfWanted);
+    QObject::connect(&network, &NetworkInfoController::campusChanged, &lanDiscovery, startIfWanted);
+
     AppController controller(&config, &logger, &i18n, &auth, &logs, &session,
                              &localDevices, &network, &diagnostics, &events,
                              &portalDevices, &account,
-                             &certificates);
+                             &certificates, &lanDiscovery, &deviceMerge, &ocrBridge);
     gcStage(QStringLiteral("controller ready"));
 
     QQmlApplicationEngine engine;
@@ -229,6 +293,13 @@ int main(int argc, char* argv[]) {
         session.loginAutomatically();
     }
 
+    // 启动后补一次：在线态可能在上面的 connect 之前就绪。
+    // One late pass: the online state may have settled before the hookups above.
+    QTimer::singleShot(1500, &lanDiscovery, startIfWanted);
+
     QObject::connect(&app, &QGuiApplication::aboutToQuit, &config, &ConfigStore::save);
+    // 台账在退出前落盘一次，防止最后的合并结果随进程消失。
+    // Flush the ledger on exit so the latest merge result is not lost.
+    QObject::connect(&app, &QGuiApplication::aboutToQuit, &lanAssets, &LanAssetStore::save);
     return app.exec();
 }

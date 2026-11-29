@@ -163,6 +163,17 @@ bool NetworkInfoController::routeBound() const {
     return m_routeBinder->routeAdded();
 }
 
+bool NetworkInfoController::hasEligibleLanNic() const {
+    for (const QVariant& entry : m_campusNicList) {
+        const QVariantMap item = entry.toMap();
+        if (item.value(QStringLiteral("excluded")).toBool())
+            continue; // 隧道 / 虚拟 / 远程共享网卡不参与 / tunnel/virtual/remote-shared.
+        if (!item.value(QStringLiteral("ip")).toString().isEmpty())
+            return true;
+    }
+    return false;
+}
+
 void NetworkInfoController::refresh() {
     QString sourceIp;
     QString netmask;

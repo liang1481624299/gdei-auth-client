@@ -37,6 +37,13 @@ class ConfigStore : public QObject {
     Q_PROPERTY(QString probeUrl READ probeUrl WRITE setProbeUrl NOTIFY probeUrlChanged)
     Q_PROPERTY(QString healthUrl READ healthUrl WRITE setHealthUrl NOTIFY healthUrlChanged)
     Q_PROPERTY(QString requestEncoding READ requestEncoding WRITE setRequestEncoding NOTIFY requestEncodingChanged)
+    // 内网发现：本机昵称与「登录后自动开始发现」开关。
+    // LAN discovery: local nickname and the auto-start-after-sign-in switch.
+    Q_PROPERTY(QString discoverNickname READ discoverNickname WRITE setDiscoverNickname NOTIFY discoverNicknameChanged)
+    Q_PROPERTY(bool discoverAutoStart READ discoverAutoStart WRITE setDiscoverAutoStart NOTIFY discoverAutoStartChanged)
+    // 验证码 OCR 侧车总开关；关闭后即使运行时可用也不识别，保持纯手输。
+    // Master switch for the captcha OCR sidecar; off keeps manual entry only.
+    Q_PROPERTY(bool ocrEnabled READ ocrEnabled WRITE setOcrEnabled NOTIFY ocrEnabledChanged)
 
 public:
     explicit ConfigStore(QObject* parent = nullptr);
@@ -59,6 +66,9 @@ public:
     QString probeUrl() const;
     QString healthUrl() const;
     QString requestEncoding() const;
+    QString discoverNickname() const;
+    bool discoverAutoStart() const;
+    bool ocrEnabled() const;
 
     void setUsername(const QString& v);
     void setPassword(const QString& v);
@@ -82,6 +92,9 @@ public:
     void setProbeUrl(const QString& v);
     void setHealthUrl(const QString& v);
     void setRequestEncoding(const QString& v);
+    void setDiscoverNickname(const QString& v);
+    void setDiscoverAutoStart(bool v);
+    void setOcrEnabled(bool v);
 
     Q_INVOKABLE void load();
     // 返回是否成功落盘（含口令安全存储），供 UI 显示保存结果。
@@ -121,6 +134,9 @@ signals:
     void probeUrlChanged();
     void healthUrlChanged();
     void requestEncodingChanged();
+    void discoverNicknameChanged();
+    void discoverAutoStartChanged();
+    void ocrEnabledChanged();
 
 private:
     QString m_username;
@@ -141,6 +157,9 @@ private:
     QString m_probeUrl = constants::NCSI_URL;
     QString m_healthUrl = constants::HEALTH_URL;
     QString m_requestEncoding = QStringLiteral("AUTO");
+    QString m_discoverNickname;
+    bool m_discoverAutoStart = true;
+    bool m_ocrEnabled = true;
 };
 
 } // namespace gdei

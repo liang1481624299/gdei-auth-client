@@ -64,6 +64,10 @@ public:
     QString routeNote() const;
     bool routeBound() const;
 
+    // 是否存在非隧道/虚拟/桥接的活动 IPv4 网卡（校内二层 LAN 门禁用）。
+    // Whether a non-tunnel/virtual/bridge active IPv4 NIC exists (LAN gate).
+    bool hasEligibleLanNic() const;
+
     Q_INVOKABLE void refresh();
 
 signals:

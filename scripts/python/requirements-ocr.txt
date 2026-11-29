@@ -1,0 +1,4 @@
+# ddddocr 验证码识别侧车依赖 / Captcha OCR sidecar dependencies.
+# CPython 3.7–3.12，CPU onnxruntime；仅开发机与打包 Python 环境安装，Android 不携带。
+# Install into the desktop Python only; the Android build does not bundle this.
+ddddocr>=1.5.6

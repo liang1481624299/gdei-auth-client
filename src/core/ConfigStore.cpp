@@ -157,6 +157,33 @@ void ConfigStore::setAllowInsecureSsl(bool v) {
     if (m_allowInsecureSsl == v) return;
     m_allowInsecureSsl = v; emit allowInsecureSslChanged();
 }
+QString ConfigStore::discoverNickname() const {
+    return m_discoverNickname;
+}
+bool ConfigStore::discoverAutoStart() const {
+    return m_discoverAutoStart;
+}
+void ConfigStore::setDiscoverNickname(const QString& v) {
+    // 昵称会随广播发出：去掉分隔符并限长，避免破坏身份包格式。
+    // The nickname is broadcast: strip separators and clamp length.
+    QString c = v.trimmed();
+    c.remove(QLatin1Char(';'));
+    c.remove(QLatin1Char('='));
+    c = c.left(24);
+    if (m_discoverNickname == c) return;
+    m_discoverNickname = c; emit discoverNicknameChanged();
+}
+void ConfigStore::setDiscoverAutoStart(bool v) {
+    if (m_discoverAutoStart == v) return;
+    m_discoverAutoStart = v; emit discoverAutoStartChanged();
+}
+bool ConfigStore::ocrEnabled() const {
+    return m_ocrEnabled;
+}
+void ConfigStore::setOcrEnabled(bool v) {
+    if (m_ocrEnabled == v) return;
+    m_ocrEnabled = v; emit ocrEnabledChanged();
+}
 void ConfigStore::setKeepaliveMinSec(int v) {
     const int c = clampInt(v, constants::KEEPALIVE_MIN_BOUND_SEC, constants::KEEPALIVE_MAX_BOUND_SEC);
     if (m_keepaliveMinSec == c) return;
@@ -240,6 +267,9 @@ void ConfigStore::load() {
     m_healthUrl = (!loadedHealth.isEmpty() && isSafeProbeUrl(loadedHealth))
                       ? loadedHealth : constants::HEALTH_URL;
     m_requestEncoding = normalizeRequestEncoding(s.value("request_encoding", "AUTO").toString());
+    m_discoverNickname = s.value("discover_nickname", "").toString().left(24);
+    m_discoverAutoStart = s.value("discover_auto_start", true).toBool();
+    m_ocrEnabled = s.value("ocr_enabled", true).toBool();
 
     // 仅在记住密码时从平台安全存储还原口令 / restore from secure store only when remembered.
     m_password = m_rememberPassword ? SecretStore::instance().read(QStringLiteral("password"))
@@ -252,6 +282,7 @@ void ConfigStore::load() {
     emit keepaliveMinSecChanged(); emit keepaliveMaxSecChanged(); emit offlineFailThresholdChanged();
     emit connectTimeoutMsChanged(); emit probeTimeoutMsChanged();
     emit probeUrlChanged(); emit healthUrlChanged(); emit requestEncodingChanged();
+    emit discoverNicknameChanged(); emit discoverAutoStartChanged();
 }
 
 bool ConfigStore::save() {
@@ -273,6 +304,9 @@ bool ConfigStore::save() {
     s.setValue("probe_url", m_probeUrl);
     s.setValue("health_url", m_healthUrl);
     s.setValue("request_encoding", m_requestEncoding);
+    s.setValue("discover_nickname", m_discoverNickname);
+    s.setValue("discover_auto_start", m_discoverAutoStart);
+    s.setValue("ocr_enabled", m_ocrEnabled);
     // 清理旧版本写入的混淆口令遗留键 / drop the legacy obfuscated password key.
     s.remove("password_ob");
 
@@ -306,6 +340,9 @@ bool ConfigStore::resetToDefaults() {
     m_probeUrl = constants::NCSI_URL;
     m_healthUrl = constants::HEALTH_URL;
     m_requestEncoding = QStringLiteral("AUTO");
+    m_discoverNickname.clear();
+    m_discoverAutoStart = true;
+    m_ocrEnabled = true;
 
     // 仅移除全局设置自身写入的顶层键；localProfiles 设备配置组不在此列，予以保留。
     // Remove only the keys owned by global settings; keep the localProfiles group.
@@ -320,6 +357,8 @@ bool ConfigStore::resetToDefaults() {
         QStringLiteral("offline_fail_threshold"), QStringLiteral("connect_timeout_ms"),
         QStringLiteral("probe_timeout_ms"),  QStringLiteral("probe_url"),
         QStringLiteral("health_url"),        QStringLiteral("request_encoding"),
+        QStringLiteral("discover_nickname"),  QStringLiteral("discover_auto_start"),
+        QStringLiteral("ocr_enabled"),
         QStringLiteral("password_ob")
     };
     for (const QString& key : ownedKeys) s.remove(key);
@@ -335,6 +374,8 @@ bool ConfigStore::resetToDefaults() {
     emit keepaliveMinSecChanged(); emit keepaliveMaxSecChanged(); emit offlineFailThresholdChanged();
     emit connectTimeoutMsChanged(); emit probeTimeoutMsChanged();
     emit probeUrlChanged(); emit healthUrlChanged(); emit requestEncodingChanged();
+    emit discoverNicknameChanged(); emit discoverAutoStartChanged();
+    emit ocrEnabledChanged();
 
     // 落盘默认值并返回存储状态 / persist defaults and report storage status.
     return save();

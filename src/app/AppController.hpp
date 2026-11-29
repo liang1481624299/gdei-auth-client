@@ -22,6 +22,9 @@ class NetworkInfoController;
 class DiagnosticsController;
 class EventBus;
 class CertificateStore;
+class LanDiscoveryController;
+class DeviceMergeController;
+class OcrBridge;
 
 class AppController : public QObject {
     Q_OBJECT
@@ -38,6 +41,13 @@ class AppController : public QObject {
     Q_PROPERTY(QObject* portalDevices READ portalDevices CONSTANT)
     Q_PROPERTY(QObject* account READ account CONSTANT)
     Q_PROPERTY(QObject* certificates READ certificates CONSTANT)
+    Q_PROPERTY(QObject* lanDiscovery READ lanDiscovery CONSTANT)
+    // 验证码 OCR 侧车桥接（识别结果仅回填，不自动提交）。
+    // Captcha OCR sidecar bridge (prefill only, no auto-submit).
+    Q_PROPERTY(QObject* ocr READ ocr CONSTANT)
+    // 「设备」页读这个模型：门户设备 + 内网发现 + 本地台账的合并结果。
+    // The Devices tab reads this merged model (portal + LAN + ledger).
+    Q_PROPERTY(QObject* deviceMerge READ deviceMerge CONSTANT)
 
 public:
     AppController(ConfigStore* config, Logger* logger, I18n* i18n,
@@ -46,7 +56,9 @@ public:
                   NetworkInfoController* network, DiagnosticsController* diagnostics,
                   EventBus* events,
                   DeviceController* portalDevices, AccountController* account,
-                  CertificateStore* certificates, QObject* parent = nullptr);
+                  CertificateStore* certificates, LanDiscoveryController* lanDiscovery,
+                  DeviceMergeController* deviceMerge, OcrBridge* ocr,
+                  QObject* parent = nullptr);
 
     QObject* config() const;
     QObject* i18n() const;
@@ -61,6 +73,9 @@ public:
     QObject* portalDevices() const;
     QObject* account() const;
     QObject* certificates() const;
+    QObject* lanDiscovery() const;
+    QObject* ocr() const;
+    QObject* deviceMerge() const;
 
     // ── 设置门面 / Settings facade ──
     // QML 只调用门面方法；校验、内存状态与持久化统一在 C++ 完成。
@@ -72,6 +87,7 @@ public:
     Q_INVOKABLE void setAutoLogin(bool enabled);
     Q_INVOKABLE bool saveAdvancedSettings(const QVariantMap& values);
     Q_INVOKABLE bool setSkipCertificateCheck(bool skip);
+    Q_INVOKABLE bool setOcrEnabled(bool enabled);
 
     // 诊断页结果进入全局事件队列。仅接受 diagnostics.* 标题键，避免 QML 伪造
     // 网络/保活等业务事件。
@@ -93,6 +109,9 @@ private:
     DeviceController* m_portalDevices;
     AccountController* m_account;
     CertificateStore* m_certificates;
+    LanDiscoveryController* m_lanDiscovery;
+    DeviceMergeController* m_deviceMerge;
+    OcrBridge* m_ocr;
 };
 
 } // namespace gdei
