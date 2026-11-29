@@ -28,19 +28,20 @@
 - 遗留：Linux 仍为 QSettings Base64 后备（待 Secret Service/libsecret）；Android 待 Keystore；后端名在 `SecretStore::backend()` 显式标注，便于审计识别。
 
 ### P0-3 打包产物与规格基线不符 🟡（部分对齐，安装包矩阵待补）
-- 规格产物：Windows exe 安装包、macOS dmg、Android apk、Linux deb / rpm / Arch `pkg.tar.zst`；打包脚本统一放 `packaging/`；CMake 输出按 `build/<platform>/<arch>` 组织；应用级运行依赖随包分发，OpenSSL 运行库随 Windows 包提供。
+- 规格产物：Windows exe 安装包、macOS dmg、Android apk、Linux deb / rpm / Arch `pkg.tar.zst`；打包脚本统一放 `packaging/`；CMake 输出按 `build/<platform>/<arch>` 组织；应用级运行依赖随包分发（TLS 走平台后端，工程不直接链接 OpenSSL）。
 - 现状（本轮已对齐部分）：
   - 已新建 `packaging/` 目录：`windows/deploy.ps1`（windeployqt 收集后 zip）、`macos/deploy.sh`（macdeployqt + hdiutil 出 dmg）、`linux/deploy.sh`（二进制 tar.gz）；`release.yml` 改为调用这些脚本。
-  - CI 矩阵扩为 Windows / macOS 原生 + Debian bookworm / Arch 容器；容器使用系统 Qt，Debian 由 CPack 出 `.deb`，Arch 出 tar.gz；Android 为 `continue-on-error` 实验性脚手架。
+  - CI 矩阵扩为 Windows / macOS 原生 + Debian bookworm / Arch 容器；容器使用系统 Qt，Debian 由 CPack 出 `.deb`，Arch 出 tar.gz；Android 为 `continue-on-error` 实验性脚手架，已接入 Secrets 条件签名：签名齐备时 tag 出 `release-signed` 包并挂 Release，缺 Secrets 回退 `release-unsigned`/debug 包。
+  - Windows 打包补齐编译器运行时兜底（MSVC CRT / MinGW 三件套），打包前做关键依赖 + 运行时二选一完整性校验，缺项直接失败；已移除悬空 qsqlpsql / qsqlodbc 驱动。
   - README / COMPATIBILITY 已区分“目标产物”与“当前 CI 产物”，去除超前声明。
 - 遗留差距：
   - 构建输出仍固定 `build/`，未按 `build/<platform>/<arch>` 分层。
-  - Windows 仍为 zip，未出 NSIS exe；Arch 未出 `pkg.tar.zst`（待 PKGBUILD）；rpm 未纳入容器；Android 仅脚手架，无可安装 apk。
-  - 流水线未收集 OpenSSL 运行库；未做干净环境启动验证；macOS 未签名 / 未公证。
+  - Windows 仍为 zip，未出 NSIS exe；Arch 未出 `pkg.tar.zst`（待 PKGBUILD）；rpm 未纳入容器；Android 双 ABI APK 已可出包，但真机安装 / 交互验证未完成。
+  - 流水线未做干净环境启动验证；macOS 未签名 / 未公证。
 - 建议：
-  1. release.yml 接入 CPack NSIS；Android 接入 androiddeployqt / Gradle 出正式 apk。
+  1. release.yml 接入 CPack NSIS；Android 待真机验证后将实验性脚手架转为正式出包流水线。
   2. Arch 补 PKGBUILD 出 `pkg.tar.zst`；Linux 包在对应发行版容器内生成，声明系统级依赖；应用级 Qt 库随包或合法分发。
-  3. 补 OpenSSL 运行库收集步骤（Windows）与干净环境冒烟验证。
+  3. 补干净环境冒烟验证；TLS 走平台后端（Windows Schannel / macOS SecureTransport），工程未直接链接 OpenSSL，无需单独收集 OpenSSL 运行库。
 
 ---
 
@@ -81,8 +82,9 @@
   - 自助门户与 captive portal 独立会话，登录需账号 + 口令 + 图形验证码 + 动态 ViewState；认证后 `GET /mselfservice/user/index.jsf` 直出在线用户 / 历史记录，`GET /mselfservice/snac/macList.xhtml` 为绑定终端列表，`/mselfservice/snac/macAdd.xhtml` 为增加终端页。
   - 在线 / 历史列表只读，字段含 时间、终端类型、MAC、IP、上网时长；绑定终端含 MAC、类型、操作系统、服务、绑定时间、无感知认证状态、终端状态。
   - **门户未提供在线会话踢线（强制下线）接口**；绑定终端的删除 / 开关 / 置丢失走 ICEfaces bridge 增量提交，手写标准 JSF ajax 无法触发，本期不实现。
-- 现状：已新增 `DevicePortalClient` + `DeviceController` + `DeviceItem.qml` / `DevicePanel.qml`：独立会话、验证码登录、拉取在线 / 历史 / 绑定终端并按标签文本解析（不依赖 JSF 动态 id），列表只读展示；设备请求独立于核心登录保活。写操作（删除 / 开关 / 置丢失 / 增加）与在线踢线未实现；门户未提供设备名字段，在线数量统计与剩余可登录设备数未单独展示。
-- 建议：在线“单台下线”在本门户无对应接口，回退为 captive `t=lo` 注销本机或在需求侧重新界定；写操作待录制真实浏览器 ICEfaces 回发报文后再定；后续补在线数量与剩余额度展示。
+- 现状：已新增 `DevicePortalClient` + `DeviceController` + `DeviceItem.qml` / `DevicePanel.qml`：独立会话、验证码登录、拉取在线 / 历史 / 绑定终端并按标签文本解析（不依赖 JSF 动态 id），列表只读展示；设备请求独立于核心登录保活。2026-11-26 设备页观感对齐 Tailscale：未登录先展示居中占位态（电源图标 + 标题 + 说明 + 连接按钮），点连接后才展开验证码表单，退出 / 会话失效收回占位首屏；条目平铺为状态圆点 + 品牌图标 + 名称 + 地址，名称按 `device.name → deviceType → 未知设备`、地址按 `ip → mac → 不可用` 兜底；新增 `DeviceDetailPage.qml` 详情骨架（设备详情 / 属性 / 地址 / 连通性 / 子网 / 路由 / 设备状态 / 服务端口八组），经 `DevicePanel → RemoteDevicesPage → 主栈索引 10` 跳转，后端未产出字段统一「不可用」占位；分享 / 设置入口置灰保留。
+- 遗留：写操作（删除 / 开关 / 置丢失 / 增加）与在线踢线未实现；门户未提供设备名字段；详情页主机名 / 节点密钥 / 版本 / IPv6 / 端点 / 连通性 / 子网 / 路由 / 端口等字段待后端或诊断模块回填；在线数量统计与剩余可登录设备数未单独展示。
+- 建议：在线“单台下线”在本门户无对应接口，回退为 captive `t=lo` 注销本机或在需求侧重新界定；写操作待录制真实浏览器 ICEfaces 回发报文后再定；后续补在线数量与剩余额度展示，并按后端产出逐项接线详情页占位字段。
 
 ### P1-8 关键配置项未外置 🟡
 - 规格：登录地址、门户地址、检测地址、轮询间隔、超时时间、证书放行策略等集中管理、可配置，不散落硬编码。
@@ -121,12 +123,12 @@
 
 ### P2-5 干净环境与实机验证缺失 🟡（Windows 已冒烟，其余平台待补）
 - 规格：打包后在未安装 Qt 开发环境的 Win/macOS 可启动；Android 干净设备可安装启动；Linux 包依赖声明完整。
-- 现状：Windows 已在本地全量编译，windeployqt 收集 Qt/QML/平台插件，自包含目录经 3 秒存活冒烟（进程不崩溃、窗口可打开）；macOS 未签名 / 未公证、未在干净环境启动验证；Android 仅脚手架 / Debug APK，未在干净真机安装启动；Linux 未在对应发行版容器验证依赖声明；Runner 仅出 x64 / arm64 单架构。
+- 现状：Windows 已在本地全量编译，windeployqt 收集 Qt/QML/平台插件，自包含目录经 3 秒存活冒烟（进程不崩溃、窗口可打开），并补编译器运行时兜底与打包完整性校验；macOS 未签名 / 未公证、未在干净环境启动验证；Android 双 ABI APK（`release-signed` / `release-unsigned`）已出包，未在干净真机安装启动；Linux 未在对应发行版容器验证依赖声明；Runner 仅出 x64 / arm64 单架构。
 - 建议：CI 增加最小依赖安装后的启动冒烟测试；补充各底线系统 / 架构实机清单；记录未打包的系统级依赖。
 
 ### P2-6 可复用组件缺口 🟡
 - 规格优先产出：卡片、输入框、按钮、开关、下拉选择、设备列表项。
-- 现状：已有 `Card`、`TextField`、`PrimaryButton`、`Switch`、`LangSelector`（ComboBox 下拉）、`LogPanel`、`DeviceItem` / `DevicePanel`（随 P1-7 补齐）；设备列表项已具备，剩余为列表项在多选 / 批量场景下的交互增强。
+- 现状：已有 `Card`、`TextField`、`PrimaryButton`、`Switch`、`LangSelector`（ComboBox 下拉）、`LogPanel`、`DeviceItem` / `DevicePanel`（随 P1-7 补齐）；设备列表项已具备，剩余为列表项在多选 / 批量场景下的交互增强。2026-11-26 新增 `DeviceDetailPage` 详情页骨架；`BaseButton` 补 `interactive` 占位置灰开关。
 
 ### P2-7 第三方依赖与许可台账缺失 🟡
 - 规格：新增依赖记录许可信息；交付前核对 Qt LGPL 及第三方库许可；不引入强传染协议组件。
@@ -135,8 +137,8 @@
 
 ### P2-8 异常分支与验证码覆盖 🟡
 - 规格：覆盖网络超时、403、登录失败、证书异常、权限异常、门户接口不可用，并给友好提示。
-- 现状：403 有专门文案；超时 / 证书 / 权限 / 门户不可用分支不完整；图形验证码分支未处理（`PROTOCOL.md:84` 已注明）。
-- 建议：补全错误码到友好文案的映射表；验证码分支至少给出明确提示与手动恢复路径。
+- 现状：403 有专门文案；超时 / 证书 / 权限 / 门户不可用分支不完整；图形验证码仅出现在账号自助页 / 设备面板自助门户（主 NAC 认证链路不带验证码），当前为同会话 4 位图形码手动输入；OCR 自动识别处于调研待落地阶段（路线：原生 ONNX Runtime C++ 内嵌 vs 桌面 Python 侧车，待拍板，见待办 #39）。
+- 建议：补全错误码到友好文案的映射表；验证码分支至少给出明确提示与手动恢复路径；OCR 落地前不宣称自动识别。
 
 ---
 

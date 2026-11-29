@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>gdei-connect 健康度审计 · 第二轮 · 2026-11-27</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --card2:#1e222b; --line:#2a2f3a;
+    --text:#e5e7eb; --sub:#9ca3af; --muted:#6b7280;
+    --p0:#ef4444; --p1:#f97316; --p2:#eab308; --p3:#38bdf8; --p4:#818cf8; --p5:#9ca3af;
+    --ok:#22c55e; --primary:#38bdf8;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;line-height:1.6;padding:16px;max-width:1080px;margin:0 auto}
+  h1{font-size:22px;margin-bottom:4px}
+  h2{font-size:17px;margin:26px 0 12px;border-left:3px solid var(--primary);padding-left:10px}
+  h3{font-size:14px;margin:18px 0 8px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:18px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .score-big{font-size:44px;font-weight:700;color:var(--primary)}
+  .grade{font-size:15px;color:var(--sub);margin-top:4px}
+  .stat{font-size:13px;color:var(--sub)}
+  .stat b{color:var(--text);font-size:18px}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border-radius:12px;overflow:hidden}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--sub);font-weight:600;font-size:12px}
+  td .num{font-variant-numeric:tabular-nums}
+  .bar{height:8px;border-radius:999px;background:var(--card2);overflow:hidden;margin-top:6px}
+  .bar>i{display:block;height:100%;border-radius:999px;background:var(--primary)}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .t-p0{background:rgba(239,68,68,.16);color:var(--p0)}
+  .t-p1{background:rgba(249,115,22,.16);color:var(--p1)}
+  .t-p2{background:rgba(234,179,8,.16);color:var(--p2)}
+  .t-p3{background:rgba(56,189,248,.16);color:var(--p3)}
+  .t-p4{background:rgba(129,140,248,.16);color:var(--p4)}
+  .t-p5{background:rgba(156,163,175,.18);color:var(--p5)}
+  .issue{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:12px}
+  .issue .head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+  .issue .id{font-weight:700;font-size:14px}
+  .issue .type{font-size:12px;color:var(--sub)}
+  .issue .path{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--primary);word-break:break-all}
+  .issue p{font-size:13px;margin:4px 0}
+  .issue .lbl{color:var(--muted);font-size:12px}
+  ul{padding-left:18px;font-size:13px} li{margin:4px 0}
+  .note{background:var(--card2);border-radius:10px;padding:12px 14px;font-size:13px;color:var(--sub)}
+  .foot{margin-top:28px;color:var(--muted);font-size:12px;text-align:center}
+  code{background:var(--card2);padding:1px 5px;border-radius:5px;font-size:12px}
+  .ok{color:var(--ok);font-weight:700} .warn{color:var(--p2);font-weight:700} .bad{color:var(--p0);font-weight:700}
+  .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600}
+  .pill-keep{background:rgba(34,197,94,.16);color:var(--ok)}
+  .pill-stop{background:rgba(239,68,68,.16);color:var(--p0)}
+  .pill-converge{background:rgba(56,189,248,.16);color:var(--p3)}
+  .fix{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.35)}
+</style>
+</head>
+<body>
+
+<h1>gdei-connect 项目健康度审计报告 · 第二轮</h1>
+<div class="meta">
+  日期：2026-11-27 ｜ 仓库：gdei-auth-client（main）｜ 技术栈：Qt6 + C++20 + QML，单 CMake 工程，跨 Windows / macOS / Linux / Android<br>
+  审计范围：QML / C++ / Qt 网络与跨域、分层与职责漂移、会话隔离、无效/死代码、前后端契约、安全与合规适配 ｜ 方法：纯静态代码扫描 + qmllint + 自带工具链编译冒烟（未做真机多端回归）<br>
+  分级：P0 阻断/红线 ｜ P1 严重主链路缺陷 ｜ P2 重要应排期 ｜ P3 轻微改进 ｜ P4 建议/观察 ｜ P5 信息备忘 ｜ 评分：满分 100，按六模块权重加权 ｜ 基线：第一轮 <code>audit-health-2026-11-27.html</code>（84 分）
+</div>
+
+<div class="note">
+  <b>对标基准说明：</b>本项目是 Qt 跨平台桌面/移动客户端，并非原生 iOS App。报告以通用人机交互原则（触控目标尺寸、字号层级、间距网格、状态反馈、可访问性、一致性）作为参照系；Qt 侧实现以项目自身 <code>qml/theme/Theme.qml</code> 设计令牌为准。本轮在第一轮静态审计基础上，对工作区当前快照重新全量扫描，并落地一批低风险修复后复测。
+</div>
+
+<!-- 1. 总览 -->
+<h2>1. 总览结论</h2>
+<div class="grid">
+  <div class="card">
+    <div class="score-big">88</div>
+    <div class="grade">/ 100 · 良好，持续收敛</div>
+    <div class="bar"><i style="width:88%"></i></div>
+  </div>
+  <div class="card">
+    <div class="stat">P0 阻断 <b>0</b> ｜ P1 高危 <b>0</b></div>
+    <div class="stat" style="margin-top:8px">P2 重要 <b>4</b> ｜ P3 一般 <b>8</b></div>
+    <div class="stat" style="margin-top:8px">P4 观察 <b>5</b> ｜ P5 备忘 <b>3</b></div>
+  </div>
+  <div class="card">
+    <div class="stat">编译冒烟 <b class="ok">通过</b></div>
+    <div class="stat" style="margin-top:8px">qmllint error <b class="ok">0</b></div>
+    <div class="stat" style="margin-top:8px">运行时 stderr <b class="ok">空</b></div>
+  </div>
+</div>
+
+<h3>六模块得分（权重内扣分）</h3>
+<table>
+  <tr><th>模块</th><th>权重</th><th>得分</th><th>主要依据</th></tr>
+  <tr><td>M1 前端 HIG / 视觉交互</td><td class="num">25</td><td class="num">24</td><td>本轮修复开关开启分支失效、重复绑定与 7 处布局定位警告；无障碍 16 name / 13 role；色彩全收敛；遗留巨型页面与全局 unqualified 风格。</td></tr>
+  <tr><td>M2 组件复用 / 前端结构</td><td class="num">15</td><td class="num">12</td><td>共享组件齐备并被复用；6 个超大页面/卡片未拆分。</td></tr>
+  <tr><td>M3 后端分层 / 职责边界</td><td class="num">15</td><td class="num">13</td><td>无 core→app、net→app 反向依赖；仍有两处平台/门面方向漂移。</td></tr>
+  <tr><td>M4 网络 / 跨域 / 会话隔离</td><td class="num">15</td><td class="num">14</td><td>四组独立会话复核通过；诊断与发现探测独立 QNAM、不带认证 Cookie；边界注释补强。</td></tr>
+  <tr><td>M5 前后端耦合 / 数据契约</td><td class="num">15</td><td class="num">12</td><td>14 个业务 QVariantList/Map 松散契约；资料解析为空实现；跨源降级后端合并未建。</td></tr>
+  <tr><td>M6 安全 / 死代码 / 合规</td><td class="num">15</td><td class="num">13</td><td>无硬编码密钥；口令走 SecretStore；日志脱敏完整；路径无穿越；遗留孤儿字体与兜底 pepper 已知限制。</td></tr>
+</table>
+
+<div class="note" style="margin-top:12px">
+  <b>骨架判断：</b>保留现有骨架，<span class="pill pill-keep">无需止血</span>。无阻断/高危主链路缺陷；问题集中在<b>契约强类型化、前端拆分、跨源降级</b>三类排期重构，以及若干风格与观察项。建议按 P2 → P3 顺序定向收敛，认证链路相关改动需先回归门户过滤器兼容性。
+</div>
+
+<!-- 2. 本轮修复增量 -->
+<h2>2. 本轮修复增量（批次 B，相对第一轮）</h2>
+<div class="issue fix">
+  <div class="head"><span class="tag t-p2">P2 已修</span><span class="id">F-1 Switch 信号误带无参形参，开启分支失效</span></div>
+  <div class="path">qml/pages/MinePage.qml · qml/pages/AdvancedSettingsPage.qml · qml/pages/LoginPage.qml · qml/pages/EventLogPage.qml</div>
+  <p><b>问题：</b>Qt QML <code>AbstractButton::toggled()</code> 信号<b>无参数</b>（新状态应读 <code>checked</code> 属性）。两处开关写成 <code>onToggled: function(checked)</code>，形参恒为 <code>undefined</code>，导致 <code>if(checked)</code> 恒为 false——<b>保活开关无法启动保活、证书跳过开关无法弹出确认框</b>，开启分支静默失效。</p>
+  <p><b>修复：</b>去除形参，handler 内改读 <code>this.checked</code>；另三处简写绑定（记住密码 / 自动登录 / 提示音）统一显式化为 <code>this.checked</code>，消除 unqualified 解析歧义。</p>
+  <p><span class="lbl">验证：</span>qmllint <code>signal-handler-parameters</code> 由 2 处降为 0；编译 EXIT=0；运行时存活、stderr 无 ReferenceError/TypeError。</p>
+</div>
+<div class="issue fix">
+  <div class="head"><span class="tag t-p3">P3 已修</span><span class="id">F-2 忙碌加载点 opacity 重复绑定</span></div>
+  <div class="path">qml/components/BaseButton.qml</div>
+  <p><b>问题：</b>加载圆点同时存在属性级 <code>opacity: 0.3</code> 静态值与 <code>SequentialAnimation on opacity</code> value source，qmllint 报 <code>duplicate-property-binding</code>。</p>
+  <p><b>修复：</b>初始区间并入两个动画帧的 <code>from/to</code>，不在属性级重复绑定。警告消除。</p>
+</div>
+<div class="issue fix">
+  <div class="head"><span class="tag t-p4">P4 已补强</span><span class="id">F-3 服务探测合规与安全边界注释</span></div>
+  <div class="path">src/net/ServiceProbe.hpp · src/net/ServiceProbe.cpp</div>
+  <p><b>加固：</b>头文件边界说明补充：仅探测已发现节点、不做网段扫描/ARP 风暴/全网广播；单主机受时长预算约束；TLS <code>VerifyNone</code> 仅读取 CN/Organization 做指纹，不携带/回传凭证，禁止复用到认证链路。cpp 内 <code>VerifyNone</code> 处同步写明用途隔离。<span class="lbl">纯文档加固，无行为变更。</span></p>
+</div>
+<div class="issue fix">
+  <div class="head"><span class="tag t-p3">P3 已修</span><span class="id">F-4 布局内 item 尺寸改走 Layout 附加属性</span></div>
+  <div class="path">qml/components/BaseButton.qml · BaseTextField.qml · DeviceItem.qml · qml/pages/DevicesPage.qml</div>
+  <p><b>问题：</b>7 处 RowLayout/ColumnLayout 管理的 item 直接写 <code>width/height</code>（含 <code>parent.width</code>），qmllint 判为未定义行为，布局伸缩时尺寸可能被覆盖。</p>
+  <p><b>修复：</b>定宽高项改 <code>Layout.preferredWidth/Height</code>，铺满项改 <code>Layout.fillWidth</code>；顺带修正 DeviceItem 圆点 radius 对已废弃 width 的引用。qmllint <code>layout-positioning</code> 由 7 处降为 0；编译 EXIT=0，运行时 stderr 空。</p>
+</div>
+
+<!-- 3. 跨域 / 网络会话 -->
+<h2>3. 跨域与网络会话隔离专项</h2>
+<div class="note">
+  桌面 Qt 以 <code>QNetworkAccessManager</code> 直接发 HTTP，<b>不走浏览器同源策略，不存在浏览器 CORS</b>。QML 目录检索 <code>XMLHttpRequest / fetch / WebSocket / crossOrigin / withCredentials / Access-Control</code> 命中 <b>0</b>，网络逻辑全部下沉 C++。
+</div>
+<table style="margin-top:12px">
+  <tr><th>会话/客户端</th><th>QNAM</th><th>CookieJar</th><th>SSL 校验</th><th>用途边界</th></tr>
+  <tr><td>PortalClient</td><td>独立</td><td>独立 SessionCookieJar</td><td>默认严格；仅 <code>allowInsecureSsl</code> 显式开启时 <code>ignoreSslErrors()</code>，写警告日志并发 <code>insecureSslSkipped</code> 事件留痕</td><td>captive 门户认证主链路</td></tr>
+  <tr><td>AccountPortalClient</td><td>独立</td><td>独立 SessionCookieJar（登出换全新 Jar）</td><td>走门户会话</td><td>PC / 自助账号资料与服务</td></tr>
+  <tr><td>DevicePortalClient</td><td>独立</td><td>独立 SessionCookieJar（登出换全新 Jar）</td><td>走门户会话</td><td>设备自助管理</td></tr>
+  <tr><td>DiagnosticsController</td><td>独立</td><td><b>无 Jar</b></td><td>严格校验，<b>不跟随</b>跳过证书开关；独立超时（下限 1000ms）</td><td>公开只读诊断探测</td></tr>
+  <tr><td>SsdpProbe</td><td>独立</td><td>无 Jar</td><td>仅取明文 HTTP 描述，<code>NoLessSafeRedirectPolicy</code>，48KB 上限，2.5s 超时 abort</td><td>局域网 SSDP 设备发现</td></tr>
+  <tr><td>ServiceProbe</td><td>—（裸 Socket）</td><td>不发送任何凭证</td><td>探测 TLS 用 <code>VerifyNone</code>，仅取 CN/Org 指纹，不复用认证链路</td><td>已发现节点的小端口服务识别</td></tr>
+</table>
+<ul style="margin-top:10px">
+  <li>公开探测端点（NCSI、generate_204、百度兜底、Ali/Cloudflare DoH）均为只读连通性/延迟探测，<b>不携带认证 Cookie</b>。</li>
+  <li>SSDP 逐网卡发送并排除 tailscale/wireguard/openvpn/zerotier/vpn/tun/tap/ppp/docker/虚拟网卡/回环，符合「VPN 彻底隔离」边界。</li>
+  <li>认证表单先 GET 登录页提取 CSRF token，提交时回传 <code>csrf_token</code>，会话 Cookie 由 Jar 管理。</li>
+</ul>
+
+<!-- 4. 分层 -->
+<h2>4. 分层与职责边界专项</h2>
+<ul>
+  <li><span class="ok">正向干净：</span><code>core/</code> 不 include <code>app/</code> 或 <code>net/</code>；<code>net/</code> 不依赖 <code>app/</code>、<code>core/</code>；装配由 <code>main.cpp</code> → <code>app/</code> 门面 Controller → <code>core/</code>、<code>net/</code>、<code>platform/</code>。</li>
+  <li><span class="warn">两处轻微方向漂移（P3-04）：</span><code>platform/TrayController</code> 反向持有 <code>app/AuthController</code>、<code>app/SessionController</code>；<code>app/NetworkInfoController</code> 依赖 <code>platform/RouteBinder</code>。耦合面小、不影响主链路，可经轻量接口/信号回调收敛。</li>
+  <li>86 个 C++ 文件全部进入 CMake 构建清单；51 个 QML 全部注册接线，无编译死文件 / 孤儿页面。</li>
+</ul>
+
+<!-- 5. 死代码 -->
+<h2>5. 无效 / 死代码专项</h2>
+<table>
+  <tr><th>项</th><th>现状</th><th>级别</th></tr>
+  <tr><td>AccountPortalClient::parseProfile</td><td>空实现：<code>Q_UNUSED(html)</code> 后清空 profile/services；待 main.jsf 主页样本复核后按标签定位相邻值单元格解析（TODO 已标注）。</td><td><span class="tag t-p2">P2-03</span></td></tr>
+  <tr><td>托盘 Linux / macOS</td><td>有意未实现（StatusNotifier / NSStatusItem 依赖未引入，宁缺毋假实现）；Windows 由 QSystemTrayIcon 承载，不可用时静默降级。</td><td><span class="tag t-p5">P5-01</span></td></tr>
+  <tr><td>孤儿字体 NotoSansSC-VF.ttf</td><td>16.9MB 被 git 跟踪，但未列入 CMake 资源、未在 main 注册；Theme 回退链用系统族名 <code>Noto Sans CJK SC</code>，不依赖该打包文件。</td><td><span class="tag t-p4">P4-01</span></td></tr>
+  <tr><td>字典键覆盖</td><td>四语言各 566 键零缺漏；QML 引用 105 键全部命中；宽口径扫描无明显孤立键，少量未引用键待人工区分后端消息用途。</td><td><span class="tag t-p5">P5-02</span></td></tr>
+</table>
+
+<!-- 6. 安全合规 -->
+<h2>6. 安全与合规自检</h2>
+<div class="grid">
+  <div class="card"><div class="stat">硬编码密钥 / 令牌 <b class="ok">0</b></div><div class="stat" style="margin-top:6px">无 ghp_/gho_/ghu_、无硬编码 apiKey/secret/token</div></div>
+  <div class="card"><div class="stat">口令存储 <b class="ok">SecretStore</b></div><div class="stat" style="margin-top:6px">QSettings 仅存 username / remember_password；旧混淆键 password_ob 已 remove</div></div>
+  <div class="card"><div class="stat">日志脱敏 <b class="ok">全覆盖</b></div><div class="stat" style="margin-top:6px">口令/JSON secret/Cookie/MAC/IPv4/IPv6/Bearer/JWT 掩码</div></div>
+  <div class="card"><div class="stat">文件路径 <b class="ok">无穿越面</b></div><div class="stat" style="margin-top:6px">基于 AppDataLocation；文件名取证书指纹片段，无外部可控拼接</div></div>
+</div>
+<ul style="margin-top:10px">
+  <li>合规红线：不采集身份证 / 手机 / 考生号 / 出生日期 / 宿舍 / 生源地；报告不含真实姓名、学号、口令、令牌。</li>
+  <li>发现链路无大范围端口扫描、无 ARP 风暴、无子网广播；ServiceProbe 仅对已发现节点跑固定 13 端口，主机间排队串行，单主机 1600ms 总预算。</li>
+  <li>兜底 SecretStore（DPAPI / Keychain 不可用时）用随机 salt + PBKDF2 120k 迭代 + 编译期固定 pepper；固定 pepper 为已知低风险限制（P3-02）。</li>
+</ul>
+
+<!-- 7. QML 风格 -->
+<h2>7. QML / 无障碍 / 风格专项</h2>
+<table>
+  <tr><th>指标</th><th>现状</th></tr>
+  <tr><td>无障碍标注</td><td>Accessible.name 16 处、Accessible.role 13 处，覆盖主要共享可点/可输入组件。</td></tr>
+  <tr><td>硬编码色值</td><td>pages / components 零游离硬编码色；仅 BrandIcon 保留 7 处 OS 品牌标准色；其余全部走 Theme 令牌。</td></tr>
+  <tr><td>qmllint 实质错误</td><td>未定义引用 / 类型错误 <b class="ok">0</b>。</td></tr>
+  <tr><td>layout-positioning 警告</td><td><span class="ok">已清零</span>：原 7 处（BaseButton、BaseTextField、DeviceItem、DevicesPage）已改为 <code>Layout.preferredWidth/Height</code> 或 <code>Layout.fillWidth</code>，qmllint 复核为 0。</td></tr>
+  <tr><td>unqualified access</td><td>812 条 unqualified + 292 条 “Did you mean top” Info，全局风格类，不阻断运行。</td></tr>
+</table>
+
+<!-- 8. 问题清单 -->
+<h2>8. 问题清单（P0–P5）</h2>
+
+<h3>P2 · 重要，建议排期收敛</h3>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p2">P2-01</span><span class="id">业务数据契约仍走 QVariantList / QVariantMap 松散类型</span><span class="type">M5 前后端契约</span></div>
+  <div class="path">AccountController · DeviceController · DeviceMergeController · LanDiscoveryController · LogController · NetworkInfoController · AccountPortalClient · DevicePortalClient · CertificateStore</div>
+  <p>14 个业务 <code>Q_PROPERTY(QVariantList/QVariantMap ...)</code> 字段以字典/列表透传，键名靠两端约定，缺编译期校验。已有 EventModel 具名模型范例可参照，逐契约迁移为 <code>QAbstractListModel</code> / 具名结构体 + 强类型 role。</p>
+  <p><span class="lbl">影响：</span>字段改名/缺漏只能运行期暴露；QML 侧取键无补全与类型检查。<span class="lbl">建议：</span>按设备列表 → 网络信息 → 日志 → 账号资料顺序分批迁移。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p2">P2-02</span><span class="id">巨型前端文件未拆分</span><span class="type">M2 前端结构</span></div>
+  <div class="path">LanDiscoveryPage.qml 501 · MinePage.qml 455 · AdvancedSettingsPage.qml 435 · NetworkInfoCard.qml 391 · DeviceDetailPage.qml 277 · DevicePanel.qml 269</div>
+  <p>单文件承担状态派生、条目渲染、弹窗与分支逻辑，复用与测试成本高。建议按区块抽子组件 / 独立 <code>QtObject</code> 状态持听器，先拆视图层再抽状态。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p2">P2-03</span><span class="id">账号资料解析为空实现</span><span class="type">M5 前后端契约</span></div>
+  <div class="path">src/core/AccountPortalClient.cpp:329 parseProfile()</div>
+  <p>当前 <code>Q_UNUSED(html)</code> 后清空 profile/services，资料与服务列表恒空。需在 main.jsf 主页 HTML 样本复核后，按左右两列「标签 - 值」布局定位相邻值单元格并提取。依赖真实主页样本，不可凭空臆造字段。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p2">P2-05</span><span class="id">跨源降级后端合并未建立</span><span class="type">M5 前后端契约</span></div>
+  <div class="path">qml/pages/MinePage.qml（前端 pickValue 已有多键兜底）· src/core/AccountPortalClient 等</div>
+  <p>前端 <code>pickValue</code> 已对 balance/remaining/credit、plan/traffic/dataQuota 等多键兜底；但后端门户 ↔ 教务 ↔ 数据门户的拉取合并与字段归一未实现。需明确各源字段映射与优先级，再在 Controller 层合并成统一资料模型。</p>
+</div>
+
+<h3>P3 · 轻微改进</h3>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p3">P3-01</span><span class="id">认证 Accept-Language 写死 en-US</span><span class="type">M4 网络 / 认证链路</span></div>
+  <div class="path">src/core/Constants.hpp:109</div>
+  <p><code>ACCEPT_LANGUAGE = "en-US,en;q=0.9"</code> 固定英文。门户过滤器要求该头存在；改为跟随应用语言前须回归确认门户不会按语言返回不同编码/页面结构。<span class="lbl">触及认证链路，改动前需门户兼容性验证。</span></p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p3">P3-02</span><span class="id">兜底 SecretStore 使用编译期固定 pepper</span><span class="type">M6 安全</span></div>
+  <div class="path">src/core/secretstore_fallback.cpp:47-50</div>
+  <p>兜底方案（平台安全存储不可用时）pepper 为编译期固定字符串，配合随机 salt + PBKDF2 120k 迭代。固定 pepper 仅提高静态提取门槛，非真正密钥；属已知低风险限制，待评估是否引入设备级派生因子。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p3">P3-03</span><span class="id">后端排障日志存在双语硬编码</span><span class="type">M5 i18n</span></div>
+  <div class="path">KeepAlive / PortalClient / DevicePortalClient 等日志串</div>
+  <p>部分排障日志保留中英双语硬编码以便于现场排查；上屏消息已键化，日志串未纳入 i18n。若后续要求日志多语言再抽取，当前属刻意保留。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p3">P3-04</span><span class="id">两处分层方向漂移</span><span class="type">M3 分层</span></div>
+  <div class="path">src/platform/TrayController.cpp:11-12 · src/app/NetworkInfoController.hpp:14,86</div>
+  <p>托盘桥接反向依赖 app 门面控制器；网络信息控制器依赖 platform 路由绑定。可引入轻量抽象接口或信号回调，使 platform 不感知门面类型。耦合面小，不阻断主链路。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p3">P3-06</span><span class="id">unqualified access 全局风格警告</span><span class="type">M1 / M2 QML 风格</span></div>
+  <div class="path">全 qml/ 目录</div>
+  <p>812 条 unqualified + 292 条 “Did you mean top” Info，多为 <code>app.xxx</code> / 根对象属性的无限定名访问。属代码风格与可维护性问题，不影响运行；可在组件内统一加 <code>top.</code> / 显式 id 前缀逐步收敛。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p3">P3-07</span><span class="id">内置 CJK 字体约 48MB 进入 qrc</span><span class="type">M2 体积 / 打包</span></div>
+  <div class="path">qml/fonts/（SimSun 17.2 · Meiryo 8.6 · MicrosoftJhengHei 20.4 · SegoeUI 0.9×2）</div>
+  <p>五款内置字体合计约 48MB 打入资源，显著增大包体积。可评估字体子集化（按常用字形裁剪）或按需加载，优先压缩繁体/日文全量字重。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p3">P3-08</span><span class="id">固定 13 端口串行探测（合规观察项）</span><span class="type">M4 / 合规</span></div>
+  <div class="path">src/net/ServiceProbe.cpp:14-19</div>
+  <p>端口表固定 80/443/445/139/22/3389/8080/8443/21/23/53/5900/9100；仅对已发现节点、主机串行、单主机 1600ms 预算。边界注释已补强（F-3）。后续若发现端口表需调整，应保持「小端口、已知节点、限速」三原则。</p>
+</div>
+
+<div class="issue fix">
+  <div class="head"><span class="tag t-p3">P3-09 已修</span><span class="id">布局内 item 直接写 width/height</span><span class="type">M1 QML 交互</span></div>
+  <div class="path">BaseButton.qml:78 · BaseTextField.qml:38 · DeviceItem.qml:105,113 · DevicesPage.qml:110,111</div>
+  <p>RowLayout/ColumnLayout 管理的 item 上直接指定 width/height，qmllint 判为未定义行为。<b>本轮已修复</b>：改 <code>Layout.preferredWidth/Height</code> 或 <code>Layout.fillWidth</code>，警告清零（见 F-4）。</p>
+</div>
+
+<h3>P4 · 建议 / 观察</h3>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p4">P4-01</span><span class="id">孤儿字体 NotoSansSC-VF.ttf 待处置决策</span><span class="type">M6 死代码 / 体积</span></div>
+  <div class="path">qml/fonts/NotoSansSC-VF.ttf（16.9MB，git 跟踪，未入打包）</div>
+  <p>二选一：<b>git rm</b> 从仓库移除释放后续 clone 体积（git 历史体积不会自动回收）；或纳入 CMake 资源 + main 注册并做子集化。删除已跟踪大文件需明确拍板，本轮未擅自删除。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p4">P4-02</span><span class="id">探测 TLS VerifyNone 仅取 CN</span><span class="type">M6 安全</span></div>
+  <div class="path">src/net/ServiceProbe.cpp:162-186</div>
+  <p>指纹读取只取证书 CN / Organization，不做身份校验；用途隔离注释已补强。注意该模式严禁被复制到任何认证/提交链路。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p4">P4-03</span><span class="id">卡片基元重复与字典未引用键待人工复核</span><span class="type">M2 / M5</span></div>
+  <p>部分卡片样式在页面与组件间存在重复声明；字典中少量键未在 QML/C++ 直连引用，需区分「后端消息透传键」与「真正死键」后再清理。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p4">P4-04</span><span class="id">诊断 Controller 多端真机回归待做</span><span class="type">M4 验证</span></div>
+  <p>诊断探测（HTTP HEAD、DoH、网卡/路由状态）已下沉独立 Controller 并隔离会话；但 Windows / macOS / Linux / Android 多端真机表现尚未逐项回归，建议出包后在各端跑一次诊断页全项。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p4">P4-05</span><span class="id">NetworkInfoCard 增量刷新可优化</span><span class="type">M2 / M5 性能</span></div>
+  <div class="path">qml/components/NetworkInfoCard.qml</div>
+  <p>网卡信息当前整体刷新快照；可评估按字段增量更新，减少折叠面板重复重绘。非功能缺陷，属性能观察项。</p>
+</div>
+
+<h3>P5 · 信息备忘</h3>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p5">P5-01</span><span class="id">托盘 Linux / macOS 未实现（有意裁剪）</span></div>
+  <p>移动端无托盘概念；桌面端仅 Windows 实现。后续引入 StatusNotifier / NSStatusItem 依赖前不补假实现。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p5">P5-02</span><span class="id">未引用字典键待人工区分</span></div>
+  <p>宽口径扫描未发现明显孤立键；仍有约数十个键需人工判断是后端 localize 透传消息还是历史遗留，再决定去留。</p>
+</div>
+
+<div class="issue">
+  <div class="head"><span class="tag t-p5">P5-03</span><span class="id">CI / 打包既有卡点</span></div>
+  <p>Android experimental SDK setup 版本错配待修；下次 Release 出包需核对 MSVC CRT 是否落入绿色包。属工程环境项，不影响桌面本地构建。</p>
+</div>
+
+<!-- 9. 规模附录 -->
+<h2>9. 规模附录（本轮实测）</h2>
+<table>
+  <tr><th>维度</th><th>数值</th></tr>
+  <tr><td>C++ 源文件 / 行数</td><td class="num">86 文件 / 13,555 行（app 29 · core 38 · net 14 · platform 4）</td></tr>
+  <tr><td>QML 文件 / 行数</td><td class="num">51 文件 / 6,900 行（13 页面 · 36 组件 · Main.qml · Theme.qml）</td></tr>
+  <tr><td>接口暴露</td><td class="num">Q_INVOKABLE 81 · Q_PROPERTY 123 · 业务 QVariantList/Map 契约 14（另 I18n 2 个基础设施契约）</td></tr>
+  <tr><td>i18n</td><td class="num">简中 / 繁中 / 英 / 日 各 566 键，零缺漏；QML 引用 105 键全部命中</td></tr>
+  <tr><td>字体资源</td><td class="num">磁盘合计 65.0MB；入打包 5 款约 48.0MB；孤儿 NotoSansSC-VF 16.9MB 未入包</td></tr>
+  <tr><td>编译 / 静态检查</td><td class="num">cmake --build EXIT=0 并链接 gdei-auth-client.exe；qmllint 无 error；运行时 stderr 空</td></tr>
+</table>
+
+<div class="note" style="margin-top:12px">
+  <b>建议修复顺序：</b>① 先清 P3-09 布局定位与 P3-06 unqualified 风格（低风险、纯前端）；② P2-01 契约强类型化分批迁移；③ P2-02 巨型文件拆分；④ 拿到 main.jsf 样本后落地 P2-03 资料解析与 P2-05 跨源合并；⑤ P3-01 认证头跟随语言须先回归门户过滤器；⑥ P4-01 孤儿字体处置待拍板。
+</div>
+
+<div class="foot">gdei-connect · 第二轮健康度审计 · 2026-11-27 · 纯静态扫描 + 编译冒烟，结论以仓库当前快照为准</div>
+
+</body>
+</html>

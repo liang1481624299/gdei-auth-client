@@ -154,6 +154,7 @@
 - 违反原则：视觉边界与可点范围一致（Deference）。
 - 影响：可用性误判。
 - 修改：增加 `interactive` 属性（默认 `false`），仅在外部连接 `clicked` 时启用 TapHandler 与缩放。
+- 后续处置（2026-11-26 首页重构）：概览三张状态卡已移除，`StatusListCard.qml` 暂留源码树、当前无引用；非交互置灰开关落在共用 `BaseButton.interactive`（默认 `false`）。
 
 ### S2 首页主按钮进行中仅降透明度，无明确加载指示 【P1 · 状态完整性 · 局部样式调整】
 - 位置：`OverviewPage.qml` `session.busy` 时 `opacity:0.6`，无 spinner/进度文案；下方标签仍只显示“连接/断开”。
@@ -161,6 +162,7 @@
 - 违反原则：异步操作有明确进行中提示。
 - 影响：可用性、重复点击风险。
 - 修改：busy 时按钮内切换为进度指示，下方标签显示 `home.connecting`/`home.disconnecting`，并禁用再次触发。
+- 后续处置（2026-11-26 首页重构）：大圆钮 `session.busy` 时显示 `BusyIndicator` 转圈，下方标签切为连接中 / 断开中，并 `TapHandler` 置灰防重复触发。
 
 ### 弹窗 `AppDialog.qml`（合规项）
 模态遮罩、内容可滚动、取消/确认、`destructive` 实心红、ESC 关闭、宽度受限——结构完整，二次确认模式可复用，无需结构性改动。

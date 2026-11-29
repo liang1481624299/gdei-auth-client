@@ -9,7 +9,7 @@
 |---|---|---|---|
 | 1.1 | Windows 10 1509 ~ Win11 25H2，x64 / ARM64 | 🟡 | CI 出 x64；ARM64 走 `windows-11-arm` runner 实验性构建，待实机验证；Qt6 不支持 Windows 32 位（x86） |
 | 1.2 | macOS 10.15 Catalina 及以上，Intel x64 / Apple Silicon ARM64 | 🟡 | Runner 分别构建 x64（`macos-15-intel`）与 arm64（`macos-latest`）；未签名 / 未公证，未出通用二进制 |
-| 1.3 | Android 9（API 28）及以上，arm64-v8a / x86_64 | 🟡 | CI 双 ABI 合并包实验性产出；arm64-v8a 真机、x86_64 模拟器；API 26/27、ARM32/x86 32 位与真机运行待验证，前台服务未实现 |
+| 1.3 | Android 9（API 28）及以上，arm64-v8a / x86_64 | 🟡 | CI 双 ABI 合并包实验性产出；支持 Secrets 条件签名并在 tag 出包时挂 Release；arm64-v8a 真机、x86_64 模拟器；API 26/27、ARM32/x86 32 位与真机运行待验证，前台服务未实现 |
 | 1.4 | Linux 内核 5.0 及以上：Ubuntu x64/ARM64、Debian x64、Arch x64 | 🟡 | CI x64 与 Ubuntu ARM64 构建；旧内核 / 其他发行版实机验证待补；Arch ARM64 待自托管 runner |
 | 1.5 | 同一套源码、单一 CMake 构建，不做 Qt 版本分支、不维护两套工程 | ✅ | 单一 `CMakeLists.txt`，固定 Qt6 / C++20 |
 
@@ -19,11 +19,11 @@
 |---|---|---|---|
 | 2.1 | Windows exe 安装包 | ❌ | release.yml 产出 zip，未走 NSIS |
 | 2.2 | macOS dmg | 🟡 | macdeployqt + hdiutil 生成 dmg；未签名 / 未公证 |
-| 2.3 | Android apk（arm64-v8a / x86_64 双 ABI） | 🟡 | CI 实验性产出双 ABI 合并 Debug / Release-unsigned 包；包信息、依赖、权限及 v2 Debug 签名曾检查，真机安装与 CI 正式出包待验证 |
+| 2.3 | Android apk（arm64-v8a / x86_64 双 ABI） | 🟡 | CI 实验性产出双 ABI 合并包；已配签名 Secrets 时出 `release-signed` 包并在 tag 推送时挂 Release，缺 Secrets 回退 `release-unsigned`/debug 包；包信息、依赖、权限及 v2 签名曾检查，真机安装与正式出包流水线待验证 |
 | 2.4 | Linux deb / rpm / Arch `pkg.tar.zst` | ❌ | 仅裸二进制 tar.gz；未在对应发行版容器打包 |
 | 2.5 | 打包脚本统一放 `packaging/` 目录 | ✅ | `packaging/windows|macos|linux/` 脚本收口，release.yml 调用 |
 | 2.6 | CMake 输出按 `build/<platform>/<arch>` 组织 | ❌ | 固定 `build/` 目录 |
-| 2.7 | 应用级运行依赖随安装包分发，用户无需手动装 Qt / OpenSSL / 第三方应用库 | 🟡 | Windows 经 windeployqt 收集 Qt/QML；OpenSSL 运行库未收集；Linux 未捆绑 Qt 库 |
+| 2.7 | 应用级运行依赖随安装包分发，用户无需手动装 Qt / OpenSSL / 第三方应用库 | 🟡 | Windows 经 windeployqt 收集 Qt/QML，并兜底拷贝 MSVC CRT / MinGW 运行时三件套，打包前做依赖 + 运行时完整性校验；项目未直接链接 OpenSSL；Linux 未捆绑 Qt 库 |
 | 2.8 | 官方部署工具收集依赖（windeployqt / macdeployqt / androiddeployqt） | ✅ | Windows / macOS / Android 构建均已接入对应官方部署工具；Android APK 已检查 Qt、QML、SVG 与平台插件 |
 | 2.9 | 系统底层依赖不强行静态打包（glibc / X11 / Wayland / dbus / Cocoa / 系统运行时） | ✅ | 当前未做系统库静态打包 |
 | 2.10 | 无法随包分发的系统级依赖须在 README / 发布说明列明，不得宣称“完全零依赖” | 🟡 | README 未列系统级依赖清单；存在超前产物声明 |
@@ -143,7 +143,7 @@
 | 9.8 | 编译分发多个编码 / locale 版本安装包 | ✅ 未违反 |
 | 9.9 | 访问管理员后台 / 他人设备 / 未公开管理接口 | ✅ 未违反 |
 | 9.10 | 自动批量踢设备 / 绕过多端限制 | ✅ 未违反 |
-| 9.11 | 要求用户手动安装 Qt 或应用级第三方运行库 | 🟡 打包依赖收集尚不完整 |
+| 9.11 | 要求用户手动安装 Qt 或应用级第三方运行库 | 🟡 Windows 已随包分发 Qt 库 / QML / 编译器运行时并过完整性校验；macOS / Linux / Android 干净环境收集仍待补 |
 
 ## 10. 交付格式
 

@@ -232,7 +232,7 @@ PC 登录页底部导航互链：`PC 版` ↔ `触屏版自助`、`访客管理�
 | 「清除在线信息」按钮 | **踢人/远程下线该终端**，写操作；报文经 ICEfaces/PrimeFaces AJAX 提交，字段名、source、ViewState 与成功判定待抓包 |
 
 - 现有覆盖：`DevicePortalClient::parseOnline` 已从 `currentOnline` / `historyOnline` 取 `deviceType / mac / ip / duration / service / startTime / endTime`。
-- 缺口：详情页的**用户姓名、帐号名、SSID** 未建模；列表与详情是否同一 DOM 还是二次跳转、踢人按钮的 AJAX 报文均待登录态抓包。
+- 缺口：客户端设备详情骨架 `DeviceDetailPage.qml` 已落地（条目点击进入，未产出字段留占位），但门户侧的**用户姓名、帐号名、SSID** 等字段未建模；列表与详情是否同一 DOM 还是二次跳转、踢人按钮的 AJAX 报文均待登录态抓包。
 - 名额管理关联：并发上限内满员时，可对不保活/非本机终端执行踢人；但门户不暴露对端是否安装本客户端、是否保活，名额释放决策需产品规则另行定义（见任务 #85）。
 
 ### 4.9 静态 IP 绑定（PC `/selfservice/boundIp/boundIpList.jsf`）

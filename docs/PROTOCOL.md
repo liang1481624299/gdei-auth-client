@@ -233,7 +233,7 @@ freeOTP_secret_hidden=&userName=<username>&userPwd=<base64(password)>&userurl=&u
 | `ice.window` / `ice.view` / `javax.faces.ViewState` | 视图隐藏域 |
 
 - 成功：`302 Found → /mselfservice/user/index.jsf`，响应体为空。
-- 限制：必须人工识别图形验证码；客户端自动化登录此门户需先解决验证码，本期不实现。
+- 限制：当前客户端此门户验证码为人工手动输入；OCR 自动识别尚在调研待落地阶段（路线待拍板，见 `GAP-REPORT.md` P2-8 与待办 #39），落地前不宣称可自动登录此门户。
 
 ### 6.3 认证后页面与数据 / Authenticated pages
 
@@ -280,3 +280,13 @@ MAC 前端正则接受 `XX-XX-XX-XX-XX-XX`、`XX:XX:XX:XX:XX:XX`、`XXXX-XXXX-XX
 - 只读列表可直接 `GET`：`macList.xhtml`（绑定终端）、`index.jsf`（在线 / 历史）；按标签文本解析，不依赖动态组件 id。
 - 写操作暂缓；若后续需要，先用真实浏览器录制 ICEfaces 回发报文（`bridge.js` 序列化格式），再设计 `DevicePortalClient` 与 `DeviceInfo` 模型。
 - 设备门户与 captive portal 会话独立：设备管理需单独登录（账号 + 口令 + 验证码）；任何会话令牌、口令均不得明文写入仓库。
+
+## 7. 内网发现协议（客户端私有，非门户）/ LAN discovery protocol
+
+> 完整设计、字段表与实测见 `docs/LAN-DISCOVERY.md`；本节只记与「报文」相关的硬事实。
+
+- **不属于门户**：这是本客户端节点之间的私有约定，与 `nac.gdei.edu.cn` 无任何交互；不依赖服务端、不签发凭证。
+- **承载方式**：同一份身份报文在三条通道复用——UDP 47820 广播/定向广播（认证后）、mDNS `_gdei._udp.local` 的 TXT 记录、UDP 53 的「DNS 形状包」TXT 应答（认证前，学校唯一放行的端口）。
+- **报文格式**：`key=value` 以 `;` 分隔，字段内 `;` `=` 一律剔除；TXT 记录按 200 字符切片以适配 255 字节上限，接收端拼接后再解析。
+- **版本**：当前 `v=2`（新增 `o/ar/av/mac/ifc/up/cap`）；解析按 key 逐个赋值，`v=1` 老节点仍可识别为可信节点。
+- **不做 DNS 隧道**：UDP 53 通道只是把 TXT 当作「认证前也能传的容器」，不封装 HTTP、不代理任何流量。
