@@ -88,18 +88,22 @@ static inline void gcStage(const QString&) {}
 #endif
 
 // 内置字体：从编译进 qrc 的字体文件注册到 QFontDatabase，保证无外部字体依赖时
-// 中文 / 英文 / 日语 / 繁体中文都能正确渲染。资源前缀与 qt_add_qml_module 一致。
-// Bundled fonts: register qrc fonts into QFontDatabase so each CJK script and
-// Latin text render correctly even when the system lacks matching fonts.
+// 简体 / 繁体 / 日语都能正确渲染。资源前缀与 qt_add_qml_module 一致。
+// Bundled fonts: register qrc fonts into QFontDatabase so SC/TC/JP CJK scripts
+// render correctly even when the system lacks matching fonts.
+// CJK 字体为 SIL OFL 1.1 的 Noto Sans SC/TC/JP（静态 Regular/Bold），许可证随包
+// 置于 qml/fonts/OFL-Noto-Sans.txt。Segoe UI 是微软专有系统字体，只按家族名引用、
+// 不打包 TTF 文件；Windows 本机走系统 Segoe UI，其余平台由 Noto / 通用 sans 兜底。
 static void gcRegisterBundledFonts() {
     // 资源路径用 ":/..." 形式；Qt 字体加载对 qrc:/ 前缀解析不可靠。
     // Use the ":/..." form; the qrc:/ prefix is not reliably parsed by font loading.
     const QStringList fonts = {
-        QStringLiteral(":/GdeiConnect/qml/fonts/SimSun.ttc"),
-        QStringLiteral(":/GdeiConnect/qml/fonts/SegoeUI.ttf"),
-        QStringLiteral(":/GdeiConnect/qml/fonts/SegoeUI-Bold.ttf"),
-        QStringLiteral(":/GdeiConnect/qml/fonts/Meiryo.ttc"),
-        QStringLiteral(":/GdeiConnect/qml/fonts/MicrosoftJhengHei.ttc")
+        QStringLiteral(":/GdeiConnect/qml/fonts/NotoSansSC-Regular.otf"),
+        QStringLiteral(":/GdeiConnect/qml/fonts/NotoSansSC-Bold.otf"),
+        QStringLiteral(":/GdeiConnect/qml/fonts/NotoSansTC-Regular.otf"),
+        QStringLiteral(":/GdeiConnect/qml/fonts/NotoSansTC-Bold.otf"),
+        QStringLiteral(":/GdeiConnect/qml/fonts/NotoSansJP-Regular.otf"),
+        QStringLiteral(":/GdeiConnect/qml/fonts/NotoSansJP-Bold.otf")
     };
     for (const QString& path : fonts) {
         if (!QFile::exists(path)) {
@@ -132,15 +136,16 @@ int main(int argc, char* argv[]) {
     // Register bundled fonts before setting the global font and fallback chain.
     gcRegisterBundledFonts();
     {
-        // 主字体：Segoe UI 承载拉丁/英文；中文由回退链中的宋体补齐。
-        // Primary family carries Latin; CJK glyphs come from the fallback chain.
+        // 主字体：优先系统 Segoe UI（Windows 自带，不打包）；拉丁与 CJK 字形
+        // 由回退链中的 Noto Sans 补齐。Primary family prefers the system
+        // Segoe UI (not bundled); Latin and CJK glyphs come from the fallback chain.
         QFont baseFont(QStringLiteral("Segoe UI"));
         baseFont.setPixelSize(13);
         app.setFont(baseFont);
 
         // 应用级字体回退：按书写系统（中文 / 日语）依次兜底，内置字体优先，
         // 其次同语言系统字体，最后通用 sans-serif。繁简共用 Han 脚本，
-        // 内置宋体覆盖简体、Microsoft JhengHei 覆盖繁体，缺失字形再回退系统字体。
+        // 内置 Noto Sans SC 覆盖简体、Noto Sans TC 覆盖繁体、Noto Sans JP 覆盖日语。
         // Application-level fallback per script: bundled first, then system CJK,
         // then generic sans-serif.
         // 注意：setApplicationFallbackFontFamilies 自 Qt 6.8 起才提供；
@@ -148,15 +153,13 @@ int main(int argc, char* argv[]) {
         // This API exists since Qt 6.8; on older Qt the system font fallback handles merging.
 #if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
         const QStringList han = {
-            QStringLiteral("SimSun"), QStringLiteral("Microsoft JhengHei"),
-            QStringLiteral("Microsoft JhengHei UI"), QStringLiteral("Microsoft YaHei"),
+            QStringLiteral("Noto Sans SC"), QStringLiteral("Noto Sans TC"),
+            QStringLiteral("Noto Sans JP"), QStringLiteral("Microsoft YaHei"),
             QStringLiteral("PingFang SC"), QStringLiteral("PingFang TC"),
-            QStringLiteral("Noto Sans CJK SC"), QStringLiteral("Noto Sans CJK TC"),
             QStringLiteral("sans-serif")};
         const QStringList ja = {
-            QStringLiteral("MS UI Gothic"), QStringLiteral("MS Gothic"),
-            QStringLiteral("Yu Gothic"), QStringLiteral("Noto Sans CJK JP"),
-            QStringLiteral("sans-serif")};
+            QStringLiteral("Noto Sans JP"), QStringLiteral("Yu Gothic"),
+            QStringLiteral("MS Gothic"), QStringLiteral("sans-serif")};
         const QStringList latin = {
             QStringLiteral("Segoe UI"), QStringLiteral("sans-serif")};
         QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Common, latin);

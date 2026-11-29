@@ -260,11 +260,12 @@ qt_add_qml_module(gdei-auth-client
         qml/icons/sun.svg
         qml/icons/cog.svg
         qml/icons/chart.svg
-        qml/fonts/SimSun.ttc
-        qml/fonts/SegoeUI.ttf
-        qml/fonts/SegoeUI-Bold.ttf
-        qml/fonts/Meiryo.ttc
-        qml/fonts/MicrosoftJhengHei.ttc
+        qml/fonts/NotoSansSC-Regular.otf
+        qml/fonts/NotoSansSC-Bold.otf
+        qml/fonts/NotoSansTC-Regular.otf
+        qml/fonts/NotoSansTC-Bold.otf
+        qml/fonts/NotoSansJP-Regular.otf
+        qml/fonts/NotoSansJP-Bold.otf
         qml/icons/app.png
         qml/icons/brand/windows.svg
         qml/icons/brand/macos.svg

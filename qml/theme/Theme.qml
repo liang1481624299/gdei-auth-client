@@ -112,13 +112,11 @@ QtObject {
 
     // 字体回退链 / font fallback chain：内置字体优先 -> 同语言系统字体 -> 通用回退。
     // 内置字体由 main.cpp 的 QFontDatabase::addApplicationFont 注册；
-    // Segoe UI 承载拉丁/英文，宋体承载简体中文，Microsoft JhengHei 承载繁体，
-    // Meiryo 承载日语，缺失字形自动顺延下一家族不崩溃。
+    // Segoe UI 承载拉丁/英文，Noto Sans SC/TC/JP 分别承载简体、繁体、日语，
+    // 缺失字形自动顺延下一家族不崩溃。
     readonly property string fontFamily: "Segoe UI, " +
-        "SimSun, Microsoft JhengHei, Microsoft JhengHei UI, MS UI Gothic, MS Gothic, " +
-        "Microsoft YaHei, PingFang SC, PingFang TC, Hiragino Sans GB, " +
-        "Noto Sans CJK SC, Noto Sans CJK TC, Noto Sans CJK JP, " +
-        "Source Han Sans SC, WenQuanYi Micro Hei, sans-serif"
+        "Noto Sans SC, Noto Sans TC, Noto Sans JP, " +
+        "Microsoft YaHei, PingFang SC, PingFang TC, sans-serif"
 
     readonly property int fontCaption:  dp(11)
     readonly property int fontFootnote: dp(12)

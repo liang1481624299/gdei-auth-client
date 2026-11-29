@@ -33,6 +33,19 @@ These monochrome vectors identify OSes / distros in the device list and compatib
 - Simple Icons：<https://simpleicons.org/>（CC0 1.0；品牌商标仍归各厂商）。
 - 采集日期 2026-11-23；Simple Icons 取自其 `develop` 分支，正式发版前宜锁定具体版本 / commit。
 
+## 内置字体 / Bundled fonts
+
+| 文件 | 说明 / Note | 授权 / License |
+|---|---|---|
+| `qml/fonts/NotoSansSC-Regular.otf`、`NotoSansSC-Bold.otf` | 简体中文 Regular / Bold | SIL OFL 1.1，Copyright Google LLC and Noto contributors |
+| `qml/fonts/NotoSansTC-Regular.otf`、`NotoSansTC-Bold.otf` | 繁体中文（台湾字形）Regular / Bold | SIL OFL 1.1，Copyright Google LLC and Noto contributors |
+| `qml/fonts/NotoSansJP-Regular.otf`、`NotoSansJP-Bold.otf` | 日语 Regular / Bold | SIL OFL 1.1，Copyright Google LLC and Noto contributors |
+| `qml/fonts/OFL-Noto-Sans.txt` | OFL 1.1 许可证全文 | SIL OFL 1.1 |
+
+- 来源 / Source：<https://github.com/notofonts/noto-cjk>（`Sans/SubsetOTF` 静态 OTF，Regular + Bold），采集日期 2026-11-30。
+- Noto 字体可随程序打包、分发与商用；按 OFL 要求保留版权声明与许可证文本，不得单独售卖字体本身。
+- **Segoe UI 为微软专有字体**：安装包内不打包其 TTF 文件，仅在字体回退链中按家族名引用；Windows 本机使用系统自带 Segoe UI，macOS / Linux / Android 由 Noto Sans 与通用 sans-serif 兜底。
+
 ## 复用约束 / Usage notes
 
 - 品牌标识保持原始比例，不修改文字、不扭曲造型；软件内仅做单色着色以适配明暗主题。
