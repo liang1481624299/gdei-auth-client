@@ -85,9 +85,11 @@ PageScaffold {
             ColumnLayout {
                 spacing: 0
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
 
                 QQC.Label {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: modelData.hasName ? modelData.name
                           : root.localized("lanDiscovery.nameUnknown")
                     color: modelData.hasName ? th.textPrimary : th.secondaryLabel
@@ -99,6 +101,7 @@ PageScaffold {
 
                 QQC.Label {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     text: modelData.ip
                           + (modelData.mac.length > 0 ? " · " + modelData.mac : "")
                           + (modelData.vendor.length > 0
@@ -132,6 +135,7 @@ PageScaffold {
 
     // 三层分组卡片：标题 + 计数徽标 + 节点行 / 空态。
     component GroupCard: BaseCard {
+        Layout.fillWidth: true
         property string titleKey: ""
         property var modelList: []
         property string emptyTitleKey: ""

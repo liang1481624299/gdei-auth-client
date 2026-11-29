@@ -47,6 +47,7 @@ Rectangle {
 
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: 0
                 QQC.Label {
                     text: root.title
@@ -75,6 +76,7 @@ Rectangle {
         ColumnLayout {
             id: body
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             spacing: th.sp6
         }
     }
