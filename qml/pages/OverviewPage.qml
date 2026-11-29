@@ -204,6 +204,7 @@ PageScaffold {
             ColumnLayout {
                 spacing: th.sp1
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
 
                 QQC.Label {
                     text: root.identityLoggedIn && app.config.username.length > 0
@@ -224,13 +225,17 @@ PageScaffold {
                     Layout.fillWidth: true
                 }
             }
+        }
 
+        // 操作按钮独占一行左对齐：窄竖屏下不再与徽章 / 标题挤在同一行。
+        RowLayout {
+            Layout.fillWidth: true
+            visible: !root.identityLoggedIn
             BaseButton {
-                visible: !root.identityLoggedIn
                 text: root.localized("account.goLogin")
                 type: "secondary"
                 leadingIcon: "person"
-                Layout.alignment: Qt.AlignVCenter
+                Layout.alignment: Qt.AlignLeft
                 onClicked: app.session.promptLogin()
             }
         }
