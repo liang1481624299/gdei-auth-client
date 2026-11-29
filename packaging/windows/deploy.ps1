@@ -42,6 +42,16 @@ Copy-Item $exe.FullName $stagingExe -Force
 # Use the windeployqt matching the build kit to collect plugins, QML and the compiler runtime.
 windeployqt --release --compiler-runtime --qmldir $QmlDir $stagingExe
 
+# ---- 2b. OCR 侧车脚本（仅脚本，不捆绑 Python 运行时）----
+# Bundle the OCR sidecar script only; the CPython runtime and ddddocr are NOT packaged.
+# If no usable Python/module is found at runtime, the client degrades to manual captcha entry.
+$ocrSrc = Join-Path $PSScriptRoot "..\..\scripts\python"
+if (Test-Path $ocrSrc) {
+    $ocrDst = Join-Path $staging "scripts\python"
+    Copy-Item $ocrSrc $ocrDst -Recurse -Force
+    Write-Host "OCR sidecar script bundled: scripts/python"
+}
+
 # ---- 3. MSVC CRT 兜底补齐 / Back-fill MSVC CRT ----
 # 部分套件下 windeployqt 的 --compiler-runtime 不会把 vcruntime/msvcp 拷进目录；干净机器
 # 缺这些 DLL 时双击会直接起不来（无窗口、无明显弹窗）。这里从 VC Redist / VC Tools

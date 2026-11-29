@@ -153,8 +153,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # ---- Android：实验性未签名 APK，仅上传工作流产物，待工具链与真机验证后再挂 Release ----
-  # Android: experimental unsigned APK; workflow artifact only until verified.
+  # ---- Android：实验性双 ABI APK；已配签名 Secrets 时 tag 出包挂 Release，缺 Secrets 回退 unsigned/debug 仅作构件 ----
+  # Android: experimental dual-ABI APK; signed artifact attaches to the Release on a tag when secrets are configured, otherwise falls back to unsigned/debug artifact only.
   package-android:
     name: Android (experimental)
     continue-on-error: true

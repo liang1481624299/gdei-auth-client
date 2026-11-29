@@ -24,7 +24,7 @@ packaging/
 | Ubuntu 24.04 | x64 / ARM64 | 自包含 tar.gz（deb 可选） | 系统 Qt 构建产物归档 | 原生 runner 验证编译；ARM64 走 `ubuntu-24.04-arm` |
 | Debian (bookworm) | x64 | deb | CPack 生成的 `.deb`（可选） | 通用保底产物为自包含 `gdei-auth-client-linux-x64.tar.gz`（Qt 库 + 插件 + QML 已打包，解压即用）；deb 可在 Debian 容器内用 CPack 生成，`dpkg-shlibdeps` 声明系统动态依赖 |
 | Arch Linux | x64 | `pkg.tar.zst` | `gdei-auth-client-linux-x64.tar.gz`（自包含） | 自包含 tar.gz 解压即用，目标机无需预装 Qt；`pkg.tar.zst` 原生包待补 PKGBUILD；ARM64 待自托管 runner |
-| Android | arm64-v8a / x86_64 | 双 ABI 合并 apk | 实验性脚手架，双 ABI Debug / Release-unsigned 产物 | Qt for Android + NDK r26b / JDK17 / Gradle 工具链与真机验证待补，CI 中 `continue-on-error` 不阻塞主线 |
+| Android | arm64-v8a / x86_64 | 双 ABI 合并 apk | 实验性脚手架（`continue-on-error` 不阻塞主线）；已配签名 Secrets 时出 `...-release-signed.apk` 并在 tag 推送时挂 Release，缺 Secrets 回退 `...-release-unsigned.apk` / debug 包，仅作工作流构件保留 | Qt for Android + NDK 26.1 / JDK17 / Gradle 工具链已跑通；真机安装、旋转、触控与后台保活验证待补，其余 ABI 未纳入 |
 
 ## 依赖分发原则
 
