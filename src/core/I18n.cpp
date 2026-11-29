@@ -495,8 +495,6 @@ void I18n::buildDictionaries() {
     zhCN["home.disconnectTitle"] = "确认断开？";
     zhCN["home.connecting"] = "连接中…";
     zhCN["home.disconnecting"] = "断开中…";
-    zhCN["home.online"] = "已连接";
-    zhCN["home.offline"] = "未连接";
     zhCN["home.portalOnline"] = "校园网已连接";
     zhCN["home.portalOffline"] = "未认证上网";
     zhCN["home.identityLoggedIn"] = "已登录";
@@ -1099,8 +1097,6 @@ void I18n::buildDictionaries() {
     zhTW["home.disconnectTitle"] = "確認斷開？";
     zhTW["home.connecting"] = "連線中…";
     zhTW["home.disconnecting"] = "斷開中…";
-    zhTW["home.online"] = "已連線";
-    zhTW["home.offline"] = "未連線";
     zhTW["home.portalOnline"] = "校園網已連線";
     zhTW["home.portalOffline"] = "未認證上網";
     zhTW["home.identityLoggedIn"] = "已登入";
@@ -1702,8 +1698,6 @@ void I18n::buildDictionaries() {
     enGB["home.disconnectTitle"] = "Disconnect from campus network?";
     enGB["home.connecting"] = "Connecting…";
     enGB["home.disconnecting"] = "Disconnecting…";
-    enGB["home.online"] = "Connected";
-    enGB["home.offline"] = "Not connected";
     enGB["home.portalOnline"] = "Connected to campus network";
     enGB["home.portalOffline"] = "Not authenticated";
     enGB["home.identityLoggedIn"] = "Signed in";
@@ -2305,8 +2299,6 @@ void I18n::buildDictionaries() {
     ja["home.disconnectTitle"] = "切断しますか？";
     ja["home.connecting"] = "接続中…";
     ja["home.disconnecting"] = "切断中…";
-    ja["home.online"] = "接続済み";
-    ja["home.offline"] = "未接続";
     ja["home.portalOnline"] = "キャンパスネット接続済み";
     ja["home.portalOffline"] = "未認証";
     ja["home.identityLoggedIn"] = "ログイン済み";
