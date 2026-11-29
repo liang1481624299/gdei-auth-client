@@ -10,16 +10,28 @@ Window {
     id: root
     Theme { id: th }
 
-    // 桌面默认宽窗开窗，内容栏按各页 contentMaxWidth 居中；最小宽高保留窄屏竖屏可用。
-    readonly property int defaultWindowWidth: th.dp(880)
-    readonly property int defaultWindowHeight: th.dp(640)
+    // 最小宽高保留窄屏竖屏可用；默认窗口按设备分级比例计算（见 Theme.defaultRatioW/H）。
     readonly property int minWindowWidth: th.dp(360)
     readonly property int minWindowHeight: th.dp(520)
+    readonly property int availW: Screen.desktopAvailableWidth > 0 ? Screen.desktopAvailableWidth : 1280
+    readonly property int availH: Screen.desktopAvailableHeight > 0 ? Screen.desktopAvailableHeight : 800
+
+    // 默认窗口：手机 9:21；平板竖 3:4 / 横 4:3；桌面端默认 9:16 竖屏手机窗。
+    // 尺寸由比例反推并夹到可用屏幕范围，用户仍可手动缩放。
+    readonly property int defaultWindowHeight: {
+        if (th.phone) return Math.min(availH, Math.round(availW * th.defaultRatioH / th.defaultRatioW));
+        if (th.tablet) return availH;
+        return Math.min(availH - th.dp(24), th.dp(760));
+    }
+    readonly property int defaultWindowWidth: {
+        var w = Math.round(defaultWindowHeight * th.defaultRatioW / th.defaultRatioH);
+        return Math.max(minWindowWidth, Math.min(w, availW - th.dp(24)));
+    }
 
     width: defaultWindowWidth
     height: defaultWindowHeight
-    minimumWidth: Math.min(minWindowWidth, Screen.desktopAvailableWidth)
-    minimumHeight: Math.min(minWindowHeight, Screen.desktopAvailableHeight)
+    minimumWidth: Math.min(minWindowWidth, availW)
+    minimumHeight: Math.min(minWindowHeight, availH)
     visible: true
     color: th.window
     title: (app.i18n.dictionary["app.title"])

@@ -178,6 +178,31 @@ QtObject {
     readonly property int narrowBreakpoint: dp(320)  // 超窄屏：字段由两列降为单列
 
     // ====================================================================
+    // 设备分级与默认窗口比例 / Device class & default window aspect
+    // 桌面端默认 9:16 竖屏手机窗；手机 9:21；平板（iPad）竖 3:4 / 横 4:3。
+    // Desktop defaults to a 9:16 portrait window; phone 9:21; tablet 3:4 portrait / 4:3 landscape.
+    // ====================================================================
+    readonly property string platformOs: Qt.platform.os
+    // 移动平台白名单；Linux/macOS/Windows/wasm 一律按桌面处理。
+    readonly property bool mobilePlatform: platformOs === "android" || platformOs === "ios"
+    // 平板粗判：移动平台最短边 ≥ 600 逻辑像素（iPad / 大屏安卓）。
+    readonly property bool tablet: mobilePlatform &&
+        Math.min(Screen.desktopAvailableWidth, Screen.desktopAvailableHeight) >= 600
+    readonly property bool phone: mobilePlatform && !tablet
+    readonly property bool desktopDevice: !mobilePlatform
+    readonly property bool screenPortrait: Screen.desktopAvailableHeight >= Screen.desktopAvailableWidth
+
+    // 默认窗口宽高比（宽:高）。桌面 9:16；手机 9:21；平板随方向 3:4 / 4:3。
+    readonly property real defaultRatioW: desktopDevice ? 9
+        : phone ? 9
+        : tablet ? (screenPortrait ? 3 : 4)
+        : 9
+    readonly property real defaultRatioH: desktopDevice ? 16
+        : phone ? 21
+        : tablet ? (screenPortrait ? 4 : 3)
+        : 16
+
+    // ====================================================================
     // 阴影 / Shadow（极轻，规范 3.3）
     // ====================================================================
     readonly property color shadowColor: "#000000"
