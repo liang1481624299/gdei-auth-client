@@ -53,6 +53,7 @@ Item {
         ColumnLayout {
             spacing: th.sp1
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             Layout.alignment: Qt.AlignVCenter
 
             QQC.Label {

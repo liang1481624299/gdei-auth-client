@@ -31,7 +31,6 @@ PageScaffold {
 
         SettingRow {
             Layout.fillWidth: true
-            title: root.localized("theme.title")
             description: root.localized("theme.hint")
             leadingIcon: "sun"
             ThemeSelector { }
@@ -45,7 +44,6 @@ PageScaffold {
 
         SettingRow {
             Layout.fillWidth: true
-            title: root.localized("lang.title")
             description: root.localized("lang.hint")
             leadingIcon: "globe"
             LangSelector { }
