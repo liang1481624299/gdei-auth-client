@@ -52,6 +52,18 @@ Qml2Imports=qml
 LibraryExecutables=libexec
 EOF
 
+# ---- 2b. OCR 侧车脚本（仅脚本，不捆绑 Python 运行时与 ddddocr）----
+# Bundle the OCR sidecar script only; the CPython runtime and ddddocr are NOT packaged.
+# If no usable Python/module is found at runtime, the client degrades to manual captcha entry.
+# 运行时按应用目录解析：<prefix>/bin/../scripts/python/ocr_bridge.py。
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+ocr_src="$repo_root/scripts/python"
+if [ -d "$ocr_src" ]; then
+    mkdir -p "$STAGING/scripts/python"
+    cp -R "$ocr_src/." "$STAGING/scripts/python/"
+    echo "OCR sidecar script bundled: scripts/python"
+fi
+
 # 启动器：设置运行时库路径，保证脱离终端 / 双击也能跑
 cat > "$STAGING/gdei-auth-client.sh" <<EOF
 #!/usr/bin/env bash

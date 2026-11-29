@@ -25,6 +25,17 @@ if [ -d "$iconset" ]; then
     iconutil -c icns "$iconset" -o "$app/Contents/Resources/app.icns"
 fi
 
+# ---- OCR 侧车脚本（仅脚本，不捆绑 Python 运行时与 ddddocr）----
+# Bundle the OCR sidecar script only; the CPython runtime and ddddocr are NOT packaged.
+# Runtime resolution: Contents/MacOS/../scripts/python/ocr_bridge.py.
+repo_root="$(cd "$(dirname "$0")/../.." && pwd)"
+ocr_src="$repo_root/scripts/python"
+if [ -d "$ocr_src" ]; then
+    mkdir -p "$app/Contents/scripts/python"
+    cp -R "$ocr_src/." "$app/Contents/scripts/python/"
+    echo "OCR sidecar script bundled: Contents/scripts/python"
+fi
+
 staging="$DIST_DIR/dmg-staging"
 rm -rf "$staging"
 mkdir -p "$staging"
