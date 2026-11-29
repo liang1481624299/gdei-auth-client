@@ -35,7 +35,7 @@ ColumnLayout {
 
     Rectangle {
         Layout.fillWidth: true
-        height: root.inputHeight
+        Layout.preferredHeight: Math.max(root.inputHeight, th.touchTarget)
         radius: th.radiusControl
         color: "transparent"
         border.width: 1
@@ -60,6 +60,9 @@ ColumnLayout {
                 font.family: th.fontFamily
                 selectByMouse: true
                 readOnly: root.readOnly
+
+                Accessible.role: Accessible.TextField
+                Accessible.name: root.label.length > 0 ? root.label : field.placeholderText
                 echoMode: root.password ? (showPwdBtn.checked ? TextInput.Normal : TextInput.Password)
                                          : TextInput.Normal
                 onTextEdited: root.edited(text)
@@ -73,6 +76,10 @@ ColumnLayout {
                 iconSize: th.dp(18)
                 tint: th.secondaryLabel
                 Layout.alignment: Qt.AlignVCenter
+                // 眼睛图标点击区放大到 32dp，避免只有 18dp 的图标本体可点。
+                // The reveal toggle gets a 32dp hit area instead of the bare 18dp glyph.
+                Layout.preferredWidth: th.dp(32)
+                Layout.preferredHeight: th.dp(32)
                 property bool checked: false
                 MouseArea {
                     anchors.fill: parent

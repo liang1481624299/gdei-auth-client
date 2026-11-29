@@ -12,9 +12,11 @@ PageScaffold {
     title: "profiles.remoteEntry"
     showBack: true
 
+    signal openDeviceRequested(var device)
+
     Component.onCompleted: {
-        if (!app.portalDevices.authenticated)
-            app.portalDevices.fetchCaptcha();
+        if (!app.portalDevices.authenticated && !app.portalDevices.needsManual)
+            app.portalDevices.startSilentLogin();
     }
 
     ColumnLayout {
@@ -63,6 +65,7 @@ PageScaffold {
         DevicePanel {
             availableListHeight: Math.max(160, Math.min(420, root.height * 0.45))
             Layout.fillWidth: true
+            onDeviceClicked: root.openDeviceRequested(device)
         }
     }
 }

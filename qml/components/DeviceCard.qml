@@ -40,6 +40,10 @@ Rectangle {
 
     HoverHandler { id: hoverHandler; enabled: root.interactive }
 
+    Accessible.role: root.interactive ? Accessible.Button : Accessible.StaticText
+    Accessible.name: [root.title, root.subtitle, root.statusText]
+        .filter(function(s) { return s && s.length > 0; }).join(", ")
+
     ColumnLayout {
         id: bodyCol
         anchors.fill: parent

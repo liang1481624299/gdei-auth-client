@@ -25,6 +25,10 @@ QQC.Button {
     font.weight: selected ? th.weightMedium : th.weightRegular
     opacity: enabled ? 1 : th.disabledOpacity
 
+    Accessible.role: Accessible.Button
+    Accessible.name: control.text
+    Accessible.checked: control.selected
+
     contentItem: ColumnLayout {
         spacing: th.sp1
         Layout.fillWidth: true

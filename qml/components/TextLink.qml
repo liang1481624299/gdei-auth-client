@@ -19,6 +19,9 @@ QQC.Button {
     padding: 0
     hoverEnabled: true
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.text
+
     contentItem: RowLayout {
         spacing: th.sp1
         Layout.alignment: Qt.AlignVCenter

@@ -18,6 +18,8 @@ Item {
 
     implicitHeight: th.dp(56)
 
+    Accessible.name: root.description.length > 0 ? root.title + ", " + root.description : root.title
+
     RowLayout {
         id: row
         anchors.left: parent.left

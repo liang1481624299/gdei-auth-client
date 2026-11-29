@@ -11,10 +11,24 @@ PageScaffold {
     id: root
     Theme { id: th }
 
-    signal openAdvancedRequested()
-    signal openAboutRequested()
-    signal openEventsRequested()
-    signal openLogRequested()
+    // 验证码 OCR：图片到达后送侧车识别，结果仅回填输入框，不自动提交。
+    // Captcha OCR: send image to the sidecar when it arrives; prefill only.
+    Connections {
+        target: app.account
+        function onCaptchaImageChanged() {
+            if (app.account.captchaImage.length > 0)
+                app.ocr.recognize("account", app.account.captchaImage)
+        }
+    }
+    Connections {
+        target: app.ocr
+        function onRecognized(requestId, text, error) {
+            if (requestId === "account" && error === "" && text.length > 0)
+                root.accountCode = text
+        }
+    }
+
+    signal openSettingsRequested()
 
     title: "nav.mine"
     subtitle: "mine.subtitle"
@@ -381,86 +395,24 @@ PageScaffold {
         }
     }
 
-    // ── 基础偏好 ──
+    // ── 设置入口（保活开关已迁至首页身份轴会话层）──
     BaseCard {
         Layout.fillWidth: true
-        title: root.localized("settings.prefGroup")
+        hoverable: false
 
-        SettingRow {
-            Layout.fillWidth: true
-            title: root.localized("lang.title")
-            description: root.localized("lang.hint")
-            leadingIcon: "globe"
-            LangSelector { }
-        }
-        Rectangle { Layout.fillWidth: true; height: 1; color: th.border }
-        SettingRow {
-            Layout.fillWidth: true
-            title: root.localized("theme.title")
-            description: root.localized("theme.hint")
-            leadingIcon: "sun"
-            ThemeSelector { }
-        }
-    }
-
-    // ── 系统工具 ──
-    BaseCard {
-        Layout.fillWidth: true
-        title: root.localized("settings.systemGroup")
-
-        SettingRow {
-            Layout.fillWidth: true
-            title: root.localized("keepalive.switchLabel")
-            description: root.localized("keepalive.switchHint")
-            leadingIcon: "refresh"
-            iconContainer: true
-            BaseSwitch {
-                checked: app.auth.keepAliveRunning
-                onToggled: function(checked) {
-                    if (checked) {
-                        if (!app.session.loggedIn && !app.auth.online) {
-                            app.session.promptLogin(); this.checked = false;
-                        } else { app.auth.startKeepAlive(); }
-                    } else { app.auth.stopKeepAlive(); }
-                }
-            }
-        }
-        Rectangle { Layout.fillWidth: true; height: 1; color: th.border }
         NavEntryRow {
-            title: root.localized("section.advanced")
+            title: root.localized("settings.title")
+            subtitle: root.localized("settings.subtitle")
             iconName: "slider"
-            onClicked: root.openAdvancedRequested()
-        }
-        Rectangle { Layout.fillWidth: true; height: 1; color: th.border }
-        NavEntryRow {
-            title: root.localized("about.title")
-            iconName: "info"
-            onClicked: root.openAboutRequested()
-        }
-    }
-
-    // ── 运行记录：事件流与系统日志（自发现页迁入）──
-    BaseCard {
-        Layout.fillWidth: true
-        title: root.localized("discover.logGroup")
-
-        NavEntryRow {
-            title: root.localized("events.title")
-            iconName: "bell"
-            badge: true
-            onClicked: root.openEventsRequested()
-        }
-        Rectangle { Layout.fillWidth: true; height: 1; color: th.border }
-        NavEntryRow {
-            title: root.localized("log.title")
-            iconName: "list"
-            onClicked: root.openLogRequested()
+            onClicked: root.openSettingsRequested()
         }
     }
 
     // ── 注销本地配置：删除本地账号凭证，次要按钮 + 强确认 ──
+    // 仅已登录显示；未登录不出现注销按钮（D12 / 注销口径）。
     BaseCard {
         Layout.fillWidth: true
+        visible: app.session.loggedIn
         title: root.localized("account.dangerZone")
 
         ColumnLayout {

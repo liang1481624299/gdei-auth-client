@@ -21,26 +21,6 @@ Item {
         QQC.ScrollBar.vertical.policy: QQC.ScrollBar.AsNeeded
         background: Item { }
 
-        WheelHandler {
-            onWheel: function(event) {
-                var delta = event.pixelDelta.y;
-                if (Math.abs(delta) < 0.01)
-                    delta = event.angleDelta.y / 120 * th.wheelStep;
-                if (Math.abs(delta) < 0.01)
-                    return;
-
-                var flickable = scroll.contentItem;
-                var maximumY = Math.max(0, flickable.contentHeight - flickable.height);
-                var nextY = Math.max(0, Math.min(maximumY, flickable.contentY - delta));
-                if (Math.abs(nextY - flickable.contentY) < 0.01) {
-                    event.accepted = false;
-                    return;
-                }
-                flickable.contentY = nextY;
-                event.accepted = true;
-            }
-        }
-
         Item {
             id: page
             width: scroll.availableWidth
@@ -149,7 +129,7 @@ Item {
                             title: (app.i18n.dictionary["action.remember"])
                             BaseSwitch {
                                 checked: app.config.rememberPassword
-                                onToggled: app.setRememberPassword(checked)
+                                onToggled: app.setRememberPassword(this.checked)
                             }
                         }
                         Rectangle {
@@ -163,7 +143,7 @@ Item {
                             title: (app.i18n.dictionary["action.autoLogin"])
                             BaseSwitch {
                                 checked: app.config.autoLogin
-                                onToggled: app.setAutoLogin(checked)
+                                onToggled: app.setAutoLogin(this.checked)
                             }
                         }
                     }

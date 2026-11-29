@@ -58,6 +58,8 @@ Window {
             id: shell
             anchors.fill: parent
             readonly property int tabHeight: tabBar.height
+            // 进入设备详情页时携带的设备对象。
+            property var selectedDevice: null
 
             // 全局状态横幅（规范 4.9 / 5.2）：断网、认证失败等全局提示，可关闭，
             // 状态变化时重新出现。
@@ -105,26 +107,27 @@ Window {
 
                     onCurrentIndexChanged: {
                         // 事件记录子页可见时清除未读标记。
-                        app.events.setEventPageVisible(currentIndex === 7);
+                        app.events.setEventPageVisible(currentIndex === 6);
                     }
 
                     // 0 首页（连接状态与上下线）
                     OverviewPage {
                     }
-                    // 1 设备
+                    // 1 设备（单层「全部设备」列表，点击条目直接进详情）
                     DevicesPage {
-                        onOpenRemoteRequested: stack.currentIndex = 5
+                        onOpenDeviceRequested: function(device) {
+                            shell.selectedDevice = device;
+                            stack.currentIndex = 9;
+                        }
                     }
                     // 2 发现（网络工具与链路信息）
                     DiscoverPage {
                         onOpenDiagnosticsRequested: stack.currentIndex = 4
+                        onOpenLanDiscoveryRequested: stack.currentIndex = 10
                     }
-                    // 3 我的（账号资料 + 偏好 + 系统工具 + 运行记录）
+                    // 3 我的（账号资料 + 余额流量 + 设置入口）
                     MinePage {
-                        onOpenAdvancedRequested: stack.currentIndex = 6
-                        onOpenAboutRequested: stack.currentIndex = 9
-                        onOpenEventsRequested: stack.currentIndex = 7
-                        onOpenLogRequested: stack.currentIndex = 8
+                        onOpenSettingsRequested: stack.currentIndex = 11
                     }
 
                     // 4 诊断（子页，父 Tab=发现）
@@ -134,39 +137,58 @@ Window {
                             onBack: stack.currentIndex = 2
                         }
                     }
-                    // 5 远程设备（子页，父 Tab=设备）
+                    // 5 高级设置（子页，父 Tab=我的）
                     Loader {
                         active: stack.currentIndex === 5
-                        sourceComponent: RemoteDevicesPage {
-                            onBack: stack.currentIndex = 1
-                        }
-                    }
-                    // 6 高级设置（子页，父 Tab=我的）
-                    Loader {
-                        active: stack.currentIndex === 6
                         sourceComponent: AdvancedSettingsPage {
                             onBack: stack.currentIndex = 3
                         }
                     }
-                    // 7 事件记录（子页，父 Tab=我的）
+                    // 6 事件记录（子页，父 Tab=我的）
                     Loader {
-                        active: stack.currentIndex === 7
+                        active: stack.currentIndex === 6
                         sourceComponent: EventLogPage {
                             onBack: stack.currentIndex = 3
                         }
                     }
-                    // 8 系统日志（子页，父 Tab=我的）
+                    // 7 系统日志（子页，父 Tab=我的）
                     Loader {
-                        active: stack.currentIndex === 8
+                        active: stack.currentIndex === 7
                         sourceComponent: LogPage {
                             onBack: stack.currentIndex = 3
                         }
                     }
-                    // 9 关于（子页，父 Tab=我的）
+                    // 8 关于（子页，父 Tab=我的）
                     Loader {
-                        active: stack.currentIndex === 9
+                        active: stack.currentIndex === 8
                         sourceComponent: AboutPage {
                             onBack: stack.currentIndex = 3
+                        }
+                    }
+                    // 9 设备详情（子页，父 Tab=设备）
+                    Loader {
+                        active: stack.currentIndex === 9
+                        sourceComponent: DeviceDetailPage {
+                            device: shell.selectedDevice
+                            onBack: stack.currentIndex = 1
+                        }
+                    }
+                    // 10 内网发现（子页，父 Tab=发现）
+                    Loader {
+                        active: stack.currentIndex === 10
+                        sourceComponent: LanDiscoveryPage {
+                            onBack: stack.currentIndex = 2
+                        }
+                    }
+                    // 11 设置（聚合子页，父 Tab=我的）
+                    Loader {
+                        active: stack.currentIndex === 11
+                        sourceComponent: SettingsPage {
+                            onBack: stack.currentIndex = 3
+                            onOpenAdvancedRequested: stack.currentIndex = 5
+                            onOpenAboutRequested: stack.currentIndex = 8
+                            onOpenEventsRequested: stack.currentIndex = 6
+                            onOpenLogRequested: stack.currentIndex = 7
                         }
                     }
                 }
@@ -174,10 +196,10 @@ Window {
                 AppTabBar {
                     id: tabBar
                     Layout.fillWidth: true
-                    // 子页面高亮归属到父 Tab：5 设备；4 发现；6/7/8/9 我的。
-                    currentIndex: stack.currentIndex === 5 ? 1
-                                : stack.currentIndex === 4 ? 2
-                                : stack.currentIndex === 6 || stack.currentIndex === 7 || stack.currentIndex === 8 || stack.currentIndex === 9 ? 3
+                    // 子页面高亮归属到父 Tab：9 设备；4/10 发现；5/6/7/8/11 我的。
+                    currentIndex: stack.currentIndex === 9 ? 1
+                                : stack.currentIndex === 4 || stack.currentIndex === 10 ? 2
+                                : stack.currentIndex === 5 || stack.currentIndex === 6 || stack.currentIndex === 7 || stack.currentIndex === 8 || stack.currentIndex === 11 ? 3
                                 : stack.currentIndex
                     onTabSelected: function(index) { stack.currentIndex = index; }
                 }
@@ -187,14 +209,14 @@ Window {
             Connections {
                 target: app.session
                 function onPendingActionReady(actionKey) {
-                    if (actionKey === "remote.open") stack.currentIndex = 5;
-                    else if (actionKey === "settings.save") stack.currentIndex = 6;
+                    if (actionKey === "remote.open") stack.currentIndex = 1;
+                    else if (actionKey === "settings.save") stack.currentIndex = 5;
                 }
                 // 登出后复位页面栈到概览，避免敏感页残留。
                 function onSessionCleared() { stack.currentIndex = 0; }
             }
 
-            Component.onCompleted: app.events.setEventPageVisible(stack.currentIndex === 7)
+            Component.onCompleted: app.events.setEventPageVisible(stack.currentIndex === 6)
             Component.onDestruction: app.events.setEventPageVisible(false)
         }
     }

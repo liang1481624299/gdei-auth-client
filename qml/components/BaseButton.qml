@@ -15,12 +15,22 @@ QQC.Button {
     property string leadingIcon: ""
     property string trailingIcon: ""
     property bool busy: false
+    // 关闭后按钮置灰且不可点击，用于尚未实现的占位操作入口。
+    property bool interactive: true
 
     implicitWidth: Math.max(contentRow.implicitWidth + th.sp8 * 2, th.touchTarget)
-    implicitHeight: th.buttonHeight
+    // 点击区抬到 HIG 的 44pt 下限（桌面缩放下也保持可点）。
+    // Hit area raised to the 44pt HIG minimum.
+    implicitHeight: Math.max(th.buttonHeight, th.touchTarget)
     padding: 0
     hoverEnabled: true
-    enabled: !busy
+    enabled: !busy && interactive
+    // 不可用态必须有可见差异（HIG：状态要能被看出来），但加载态不压暗。
+    // Disabled state must be visibly distinct; busy keeps full opacity.
+    opacity: root.enabled || root.busy ? 1.0 : 0.45
+
+    Accessible.role: Accessible.Button
+    Accessible.name: root.text
 
     readonly property bool isPrimary: type === "primary"
     readonly property bool isDanger:  type === "danger"
@@ -36,7 +46,7 @@ QQC.Button {
         isDanger ? th.onSolid :
         isDangerGhost ? th.danger :
         isPrimary ? th.primaryForeground :
-        root.hovered ? th.text : th.text
+        root.hovered ? th.text : th.secondaryLabel
 
     contentItem: Item {
         anchors.fill: parent
@@ -70,15 +80,17 @@ QQC.Button {
             }
             Rectangle {
                 visible: root.busy
-                width: th.dp(14); height: width
-                radius: width / 2
+                Layout.preferredWidth: th.dp(14)
+                Layout.preferredHeight: th.dp(14)
+                radius: th.dp(7)
                 color: root.textColor
-                opacity: 0.3
                 Layout.alignment: Qt.AlignVCenter
+                // 呼吸加载点：opacity 由 value source 动画驱动，初始区间写进各帧 from/to，
+                // 不在属性级重复绑定 opacity，避免 duplicate-property-binding。
                 SequentialAnimation on opacity {
                     loops: Animation.Infinite
-                    NumberAnimation { to: 1.0; duration: 600 }
-                    NumberAnimation { to: 0.3; duration: 600 }
+                    NumberAnimation { from: 0.3; to: 1.0; duration: 600 }
+                    NumberAnimation { from: 1.0; to: 0.3; duration: 600 }
                 }
             }
         }
@@ -94,5 +106,19 @@ QQC.Button {
                      : root.hovered ? th.primary : th.border
         Behavior on color { ColorAnimation { duration: th.duration } }
         Behavior on border.color { ColorAnimation { duration: th.duration } }
+
+        // 键盘焦点环：Tab 走到按钮上时可见，不改变填充与布局。
+        // Keyboard focus ring, visible without altering fill or layout.
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: -th.dp(3)
+            radius: th.radiusControl + th.dp(3)
+            color: "transparent"
+            border.width: th.dp(2)
+            border.color: th.focusRing
+            visible: root.activeFocus && root.enabled
+            opacity: visible ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: th.durationFast } }
+        }
     }
 }

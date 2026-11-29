@@ -32,10 +32,13 @@ ColumnLayout {
     QQC.ComboBox {
         id: combo
         Layout.fillWidth: true
-        implicitHeight: th.inputHeight
+        implicitHeight: Math.max(th.inputHeight, th.touchTarget)
         enabled: root.enabled
         font.family: th.fontFamily
         font.pixelSize: th.fontBody
+
+        Accessible.role: Accessible.ComboBox
+        Accessible.name: root.label.length > 0 ? root.label : combo.displayText
         // 内边距属于 Control 自身；contentItem 内的 RowLayout 不接受 padding 属性。
         leftPadding: th.sp4
         rightPadding: th.sp4

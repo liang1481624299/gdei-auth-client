@@ -58,7 +58,7 @@ PageScaffold {
                     title: (app.i18n.dictionary["events.infoToasts"])
                     BaseSwitch {
                         checked: app.events.infoToasts
-                        onToggled: app.events.infoToasts = checked
+                        onToggled: app.events.infoToasts = this.checked
                     }
                 }
             }
@@ -93,6 +93,7 @@ PageScaffold {
                     }
 
                     WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                         onWheel: function(event) {
                             var delta = event.pixelDelta.y;
                             if (Math.abs(delta) < 0.01)
@@ -103,14 +104,28 @@ PageScaffold {
                             var maximumY = Math.max(0, eventList.contentHeight - eventList.height);
                             var nextY = Math.max(0, Math.min(maximumY,
                                                               eventList.contentY - delta));
+                            // 已到顶 / 到底：让滚轮继续传给外层页面。
                             if (Math.abs(nextY - eventList.contentY) < 0.01) {
                                 event.accepted = false;
                                 return;
                             }
-                            eventList.contentY = nextY;
+                            listWheelAnim.stop();
+                            listWheelAnim.from = eventList.contentY;
+                            listWheelAnim.to = nextY;
+                            listWheelAnim.start();
                             event.accepted = true;
                         }
                     }
+
+                    NumberAnimation {
+                        id: listWheelAnim
+                        target: eventList
+                        property: "contentY"
+                        duration: 140
+                        easing.type: Easing.OutCubic
+                    }
+
+                    onMovementStarted: listWheelAnim.stop()
 
                     delegate: EventListItem {
                         required property var model

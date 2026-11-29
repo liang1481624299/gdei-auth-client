@@ -26,7 +26,7 @@ Rectangle {
     implicitHeight: body.implicitHeight + th.sp8
     height: implicitHeight
     radius: th.radiusSmall
-    color: unread ? th.blueFill : th.card
+    color: unread ? th.infoFill : th.card
     border.width: 1
     border.color: unread ? th.fill(th.primary, 0.32) : th.separator
 

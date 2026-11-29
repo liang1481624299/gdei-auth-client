@@ -21,6 +21,9 @@ QQC.Button {
     padding: 0
     hoverEnabled: true
 
+    Accessible.role: Accessible.Button
+    Accessible.name: root.subtitle.length > 0 ? root.title + ", " + root.subtitle : root.title
+
     contentItem: RowLayout {
         id: contentRow
         spacing: th.sp4

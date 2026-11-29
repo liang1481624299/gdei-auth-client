@@ -32,6 +32,50 @@ Rectangle {
         boundsBehavior: Flickable.StopAtBounds
         QQC.ScrollBar.vertical: QQC.ScrollBar { policy: QQC.ScrollBar.AsNeeded }
 
+        // 滚轮缓动：一格滚轮一步固定步长，用动画过渡，避免硬跳一大段。
+        // Wheel easing: one notch equals one fixed step, animated instead of jumping.
+        NumberAnimation {
+            id: wheelAnim
+            target: flick
+            property: "contentY"
+            duration: 140
+            easing.type: Easing.OutCubic
+        }
+
+        // 用户开始拖动时打断滚轮动画，避免两股位移打架。
+        // Cancel the wheel animation once the user starts dragging.
+        onMovementStarted: wheelAnim.stop()
+
+        // 页面级滚轮：桌面鼠标 / 触控板统一走这里，到底/到顶时把手势让给外层。
+        // Page-level wheel for mouse and touchpad; hand off at the edges.
+        WheelHandler {
+            id: pageWheel
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: function(event) {
+                var delta = event.pixelDelta.y;
+                if (Math.abs(delta) < 0.01)
+                    delta = event.angleDelta.y / 120 * th.wheelStep;
+                if (Math.abs(delta) < 0.01) {
+                    event.accepted = false;
+                    return;
+                }
+
+                var maxY = Math.max(0, flick.contentHeight - flick.height);
+                var nextY = Math.max(0, Math.min(maxY, flick.contentY - delta));
+                // 已到顶 / 到底：不接受事件，交给外层或系统处理。
+                if (Math.abs(nextY - flick.contentY) < 0.01) {
+                    event.accepted = false;
+                    return;
+                }
+
+                wheelAnim.stop();
+                wheelAnim.from = flick.contentY;
+                wheelAnim.to = nextY;
+                wheelAnim.start();
+                event.accepted = true;
+            }
+        }
+
         Column {
             id: contentColumn
             width: Math.min(flick.width - th.pageSideMargin * 2, root.contentMaxWidth)

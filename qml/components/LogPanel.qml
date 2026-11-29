@@ -83,6 +83,7 @@ BaseCard {
                 property bool followTail: true
 
                 WheelHandler {
+                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onWheel: function(event) {
                         var delta = event.pixelDelta.y;
                         if (Math.abs(delta) < 0.01)
@@ -92,14 +93,28 @@ BaseCard {
 
                         var maximumY = Math.max(0, listView.contentHeight - listView.height);
                         var nextY = Math.max(0, Math.min(maximumY, listView.contentY - delta));
+                        // 已到顶 / 到底：让滚轮继续传给外层页面。
                         if (Math.abs(nextY - listView.contentY) < 0.01) {
                             event.accepted = false;
                             return;
                         }
-                        listView.contentY = nextY;
+                        listWheelAnim.stop();
+                        listWheelAnim.from = listView.contentY;
+                        listWheelAnim.to = nextY;
+                        listWheelAnim.start();
                         event.accepted = true;
                     }
                 }
+
+                NumberAnimation {
+                    id: listWheelAnim
+                    target: listView
+                    property: "contentY"
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+
+                onMovementStarted: listWheelAnim.stop()
 
                 onMovementEnded: followTail = atYEnd
                 onContentYChanged: {

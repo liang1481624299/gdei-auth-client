@@ -41,7 +41,7 @@ PageScaffold {
     function localized(key) { return app.i18n.dictionary[key]; }
 
     function isValidUrl(u) {
-        var s = String(u).trimmed();
+        var s = String(u).trim();
         return /^https?:\/\/.+/i.test(s);
     }
 
@@ -129,8 +129,9 @@ PageScaffold {
                         }
                         BaseSwitch {
                             checked: app.config.allowInsecureSsl
-                            onToggled: function(checked) {
-                                if (checked) {
+                            // AbstractButton::toggled() 无参数，新状态读 checked 属性，不要声明形参。
+                            onToggled: {
+                                if (this.checked) {
                                     // 先复位开关，待弹窗确认后再写入。
                                     this.checked = false;
                                     insecureDialog.open();
@@ -149,6 +150,18 @@ PageScaffold {
                         wrapMode: Text.WrapAnywhere
                         Layout.fillWidth: true
                     }
+                }
+            }
+
+            // 验证码 OCR：本地离线识别回填，不自动提交；缺运行用时自动降级手输。
+            // Captcha OCR: local offline prefill, no auto-submit; degrades to manual entry.
+            SettingRow {
+                Layout.fillWidth: true
+                title: root.localized("action.ocrCaptcha")
+                description: root.localized("help.ocrCaptcha")
+                BaseSwitch {
+                    checked: app.config.ocrEnabled
+                    onToggled: app.setOcrEnabled(this.checked)
                 }
             }
         }
@@ -250,8 +263,8 @@ PageScaffold {
                     type: "secondary"
                     leadingIcon: "plus"
                     onClicked: {
-                        if (root.certPath.trimmed().length === 0) return;
-                        root.certImportCode = app.certificates.importFromPath(root.certPath.trimmed());
+                        if (root.certPath.trim().length === 0) return;
+                        root.certImportCode = app.certificates.importFromPath(root.certPath.trim());
                     }
                 }
             }
@@ -390,8 +403,8 @@ PageScaffold {
                             "offlineFailThreshold": root.failThreshold,
                             "connectTimeoutMs": root.connectTimeout,
                             "probeTimeoutMs": root.probeTimeout,
-                            "probeUrl": root.probeUrl.trimmed(),
-                            "healthUrl": root.healthUrl.trimmed(),
+                            "probeUrl": root.probeUrl.trim(),
+                            "healthUrl": root.healthUrl.trim(),
                             "requestEncoding": root.requestEncoding
                         });
                         saveFeedback.visible = true;

@@ -12,6 +12,10 @@ QQC.Switch {
     implicitHeight: th.dp(26)
     spacing: 0
 
+    property string accessibleName: ""
+    Accessible.role: Accessible.Switch
+    Accessible.name: root.accessibleName
+
     indicator: Rectangle {
         implicitWidth: th.dp(44)
         implicitHeight: th.dp(26)

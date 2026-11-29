@@ -37,21 +37,6 @@ QQC.Dialog {
         background: Rectangle { color: "transparent" }
         Component.onCompleted: contentItem.boundsBehavior = Flickable.StopAtBounds
 
-        WheelHandler {
-            onWheel: function(event) {
-                var delta = event.pixelDelta.y;
-                if (Math.abs(delta) < 0.01)
-                    delta = event.angleDelta.y / 120 * th.wheelStep;
-                if (Math.abs(delta) < 0.01)
-                    return;
-                var flickable = dialogScroll.contentItem;
-                var maximumY = Math.max(0, flickable.contentHeight - flickable.height);
-                var nextY = Math.max(0, Math.min(maximumY, flickable.contentY - delta));
-                event.accepted = Math.abs(nextY - flickable.contentY) >= 0.01;
-                flickable.contentY = nextY;
-            }
-        }
-
         ColumnLayout {
             id: dialogColumn
             width: dialogScroll.availableWidth
@@ -90,15 +75,21 @@ QQC.Dialog {
 
         Item { Layout.fillWidth: true }
         BaseButton {
+            id: cancelButton
             text: dialog.cancelText
             type: "ghost"
             visible: dialog.showCancel && text.length > 0
+            // 破坏性操作默认焦点给「取消」，回车不会误伤数据。
+            // For destructive dialogs the safe action takes default focus.
+            focus: dialog.destructive && dialog.showCancel
             onClicked: dialog.reject()
         }
         BaseButton {
+            id: confirmButton
             text: dialog.confirmText
             type: dialog.destructive ? "danger" : "primary"
             visible: text.length > 0
+            focus: !(dialog.destructive && dialog.showCancel)
             onClicked: dialog.accept()
         }
     }
@@ -112,4 +103,13 @@ QQC.Dialog {
 
     enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: th.durationNormal } }
     exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: th.durationFast } }
+
+    // Esc 已在 closePolicy 处理；这里补上「取消按钮」的键盘可达性。
+    // Esc is handled by closePolicy; this keeps the cancel button keyboard-reachable.
+    onOpened: {
+        if (dialog.destructive && dialog.showCancel)
+            cancelButton.forceActiveFocus();
+        else
+            confirmButton.forceActiveFocus();
+    }
 }

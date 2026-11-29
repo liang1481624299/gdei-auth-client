@@ -42,6 +42,9 @@ Rectangle {
                 hoverEnabled: true
                 onClicked: root.activated(index)
 
+                Accessible.role: Accessible.Button
+                Accessible.name: modelData.label || ""
+
                 contentItem: ColumnLayout {
                     id: tileCol
                     spacing: th.sp2

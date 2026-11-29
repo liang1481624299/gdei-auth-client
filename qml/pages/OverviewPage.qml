@@ -15,6 +15,17 @@ PageScaffold {
                                             && !app.session.busy
     readonly property bool showConnectivityWarning: genuinelyOffline || !app.network.available
 
+    // 双轴状态：Portal 认证轴 与 APP 身份轴相互独立，不合并成一个指示灯（D12）。
+    readonly property bool portalOnline: app.auth.online
+    readonly property bool identityLoggedIn: app.session.loggedIn
+    readonly property string portalKey: portalOnline ? "home.portalOnline" : "home.portalOffline"
+    readonly property string identityKey: identityLoggedIn ? "home.identityLoggedIn" : "home.identityLoggedOut"
+    readonly property color identityTint: identityLoggedIn ? th.success : th.muted
+    // 仅两个边缘组合给副提示；其余组合不出现矛盾文案。
+    readonly property string identityHintKey: !portalOnline && identityLoggedIn ? "home.hintLoggedInOffline"
+                                          : portalOnline && !identityLoggedIn ? "home.hintLoggedOutOnline"
+                                          : ""
+
     // 大圆钮状态：在线绿、离线主色。
     readonly property bool powerOnline: app.auth.online
     readonly property color powerRing: powerOnline ? th.success : th.primary
@@ -48,9 +59,9 @@ PageScaffold {
             implicitHeight: th.dp(34)
             implicitWidth: pillRow.implicitWidth + th.sp6 * 2
             radius: th.radiusPill
-            color: th.fill(root.powerOnline ? th.success : th.danger, th.isDark ? 0.16 : 0.10)
+            color: th.fill(root.portalOnline ? th.success : th.danger, th.isDark ? 0.16 : 0.10)
             border.width: 1
-            border.color: th.fill(root.powerOnline ? th.success : th.danger, 0.30)
+            border.color: th.fill(root.portalOnline ? th.success : th.danger, 0.30)
 
             Row {
                 id: pillRow
@@ -60,12 +71,12 @@ PageScaffold {
                     width: th.dp(8)
                     height: width
                     radius: width / 2
-                    color: root.powerOnline ? th.success : th.danger
+                    color: root.portalOnline ? th.success : th.danger
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 QQC.Label {
-                    text: root.localized(root.powerOnline ? "home.online" : "home.offline")
-                    color: root.powerOnline ? th.success : th.danger
+                    text: root.localized(root.portalKey)
+                    color: root.portalOnline ? th.success : th.danger
                     font.pixelSize: th.fontBody
                     font.weight: th.weightSemibold
                     anchors.verticalCenter: parent.verticalCenter
@@ -173,6 +184,76 @@ PageScaffold {
             horizontalAlignment: Text.AlignHCenter
             Layout.alignment: Qt.AlignHCenter
             Layout.fillWidth: true
+        }
+    }
+
+    // ── 身份轴状态（独立于 Portal 认证，与上方网络轴分开展示）──
+    BaseCard {
+        Layout.fillWidth: true
+
+        RowLayout {
+            spacing: th.sp4
+            Layout.fillWidth: true
+
+            BaseBadge {
+                text: root.localized(root.identityKey)
+                tint: root.identityTint
+                iconName: root.identityLoggedIn ? "check" : "person"
+            }
+
+            ColumnLayout {
+                spacing: th.sp1
+                Layout.fillWidth: true
+
+                QQC.Label {
+                    text: root.identityLoggedIn && app.config.username.length > 0
+                          ? app.config.username
+                          : root.localized(root.identityKey)
+                    color: th.text
+                    font.pixelSize: th.fontBody
+                    font.weight: th.weightMedium
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+                QQC.Label {
+                    visible: root.identityHintKey.length > 0
+                    text: root.localized(root.identityHintKey)
+                    color: th.secondaryLabel
+                    font.pixelSize: th.fontFootnote
+                    wrapMode: Text.Wrap
+                    Layout.fillWidth: true
+                }
+            }
+
+            BaseButton {
+                visible: !root.identityLoggedIn
+                text: root.localized("account.goLogin")
+                type: "secondary"
+                leadingIcon: "person"
+                Layout.alignment: Qt.AlignVCenter
+                onClicked: app.session.promptLogin()
+            }
+        }
+
+        Rectangle { Layout.fillWidth: true; height: 1; color: th.border }
+
+        SettingRow {
+            Layout.fillWidth: true
+            title: root.localized("keepalive.switchLabel")
+            description: root.localized("keepalive.switchHint")
+            leadingIcon: "refresh"
+            iconContainer: true
+            BaseSwitch {
+                checked: app.auth.keepAliveRunning
+                // AbstractButton::toggled() 无参数，新状态读 checked 属性，不要声明形参。
+                onToggled: {
+                    if (this.checked) {
+                        if (!app.session.loggedIn && !app.auth.online) {
+                            app.session.promptLogin(); this.checked = false;
+                        } else { app.auth.startKeepAlive(); }
+                    } else { app.auth.stopKeepAlive(); }
+                }
+            }
         }
     }
 
