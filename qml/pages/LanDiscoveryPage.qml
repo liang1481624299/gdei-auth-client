@@ -93,20 +93,23 @@ PageScaffold {
             }
         }
 
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             spacing: th.sp4
 
             QQC.Label {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 text: root.lnd ? (root.localized("lanDiscovery.localAddress") + " "
                                   + root.lnd.localAddress) : ""
                 color: th.secondaryLabel
                 font.pixelSize: th.fontCaption
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
             }
 
             BaseButton {
+                Layout.fillWidth: true
                 text: root.lnd && root.lnd.running
                       ? root.localized("lanDiscovery.stop")
                       : root.localized("lanDiscovery.start")
@@ -118,19 +121,22 @@ PageScaffold {
 
         // 本机昵称：随身份广播出去，同网段同学与「设备」页都会用这个名字。
         // Local nickname, broadcast with the identity and reused on the Devices tab.
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             spacing: th.sp4
 
             BaseTextField {
                 id: nickField
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 placeholderText: root.localized("lanDiscovery.nicknameHint")
                 text: app.config.discoverNickname
                 onAccepted: app.config.discoverNickname = text
             }
 
             BaseButton {
+                Layout.fillWidth: true
                 text: root.localized("lanDiscovery.nicknameSave")
                 type: "secondary"
                 enabled: nickField.text.length > 0
@@ -173,25 +179,27 @@ PageScaffold {
         title: root.localized("lanDiscovery.listTitle")
         subtitle: root.localized("lanDiscovery.listSubtitle")
 
-        actions: Component {
-            RowLayout {
-                spacing: th.sp2
+        // 筛选按钮在窄屏下换行排列，不挤在卡片标题右侧。
+        // Filter chips wrap onto their own row on narrow widths.
+        Flow {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            spacing: th.sp2
 
-                Repeater {
-                    model: [
-                        { mode: 0, key: "lanDiscovery.filterAll" },
-                        { mode: 1, key: "lanDiscovery.filterTrusted" },
-                        { mode: 2, key: "lanDiscovery.filterUntrusted" }
-                    ]
+            Repeater {
+                model: [
+                    { mode: 0, key: "lanDiscovery.filterAll" },
+                    { mode: 1, key: "lanDiscovery.filterTrusted" },
+                    { mode: 2, key: "lanDiscovery.filterUntrusted" }
+                ]
 
-                    delegate: BaseButton {
-                        required property var modelData
-                        text: root.localized(modelData.key)
-                        type: root.lnd && root.lnd.filterMode === modelData.mode
-                              ? "primary" : "secondary"
-                        implicitHeight: th.dp(30)
-                        onClicked: root.lnd.filterMode = modelData.mode
-                    }
+                delegate: BaseButton {
+                    required property var modelData
+                    text: root.localized(modelData.key)
+                    type: root.lnd && root.lnd.filterMode === modelData.mode
+                          ? "primary" : "secondary"
+                    implicitHeight: th.dp(30)
+                    onClicked: root.lnd.filterMode = modelData.mode
                 }
             }
         }
@@ -258,10 +266,12 @@ PageScaffold {
 
                     ColumnLayout {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
                         spacing: 0
 
                         QQC.Label {
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             text: rowItem.modelData.hasName ? rowItem.modelData.name
                                   : root.localized("lanDiscovery.nameUnknown")
                             color: rowItem.modelData.hasName ? th.textPrimary : th.secondaryLabel
@@ -307,6 +317,7 @@ PageScaffold {
 
                     RowLayout {
                         spacing: th.sp2
+                        Layout.minimumWidth: 0
                         Layout.alignment: Qt.AlignVCenter
 
                         BaseBadge {

@@ -119,6 +119,7 @@ PageScaffold {
                         ColumnLayout {
                             spacing: 0
                             Layout.fillWidth: true
+                            Layout.minimumWidth: 0
                             QQC.Label {
                                 text: root.localized("action.insecureSsl")
                                 color: th.text
@@ -207,6 +208,7 @@ PageScaffold {
                                 font.weight: th.weightMedium
                                 wrapMode: Text.WrapAnywhere
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                             }
                             BaseBadge {
                                 visible: modelData.expired === true
@@ -248,9 +250,11 @@ PageScaffold {
                 visible: app.certificates.certificates.length === 0
             }
 
-            // 导入：路径输入 + 导入按钮，结果按返回码反馈。
-            RowLayout {
+            // 导入：路径输入 + 导入按钮；窄屏下纵向堆叠，避免输入框被按钮挤压。
+            // Import: path field + import button; stacked vertically on narrow widths.
+            ColumnLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 spacing: th.sp4
                 BaseTextField {
                     Layout.fillWidth: true
@@ -259,6 +263,7 @@ PageScaffold {
                     onEdited: function(t) { root.certPath = t; }
                 }
                 BaseButton {
+                    Layout.fillWidth: true
                     text: root.localized("cert.import")
                     type: "secondary"
                     leadingIcon: "plus"

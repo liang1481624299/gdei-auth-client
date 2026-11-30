@@ -3,6 +3,9 @@ import QtQuick.Layouts
 import "../theme"
 import "."
 
+// AppTabBar —— HIG 底部标签栏：四等分、图标 + 标签、顶部细分隔线。
+// Bottom tab bar, four equal tabs with icon + label; the bar sits on the card
+// surface with a single hairline separators — no drop shadow, no rounded outer edge.
 Rectangle {
     id: root
     Theme { id: th }
@@ -10,13 +13,9 @@ Rectangle {
     property int currentIndex: 0
     signal tabSelected(int index)
 
-    // 紧凑底部导航：图标 + 标签纵向堆叠；高度经 dp 缩放，适配多 DPI / 横竖屏 / 长屏，
-    // 不写死像素、不使用硬编码色值。
-    // Compact bottom nav: icon above label; height scaled by dp, no hardcoded pixels/colors.
-    implicitHeight: th.dp(49)
+    implicitHeight: th.navBarHeight
     color: th.card
 
-    // 顶部分隔细线，与主题分隔色一致；不新增渐变或多余装饰。
     Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right

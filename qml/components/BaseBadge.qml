@@ -3,8 +3,9 @@ import QtQuick.Controls as QQC
 import "../theme"
 import "."
 
-// BaseBadge —— 状态徽章（规范 4.6）。
-// 药丸圆角；底色为状态色低透明度版本，文字用对应状态色。
+// BaseBadge —— 状态徽章（规范 §5.1：颜色之外必须有文字，颜色不是唯一载体）。
+// Pill badge: low-alpha tint fill, same-hue text, 11pt semibold; no border so it reads
+// as a status pill rather than another button.
 Rectangle {
     id: root
     Theme { id: th }
@@ -12,26 +13,24 @@ Rectangle {
     property string text: ""
     property string iconName: ""
     property color tint: th.secondaryLabel
-    property color fillColor: th.fill(root.tint, th.isDark ? 0.16 : 0.10)
-    property int pixelSize: th.fontFootnote
+    property color fillColor: th.fill(root.tint, th.isDark ? 0.18 : 0.12)
+    property int pixelSize: th.fontCaption
 
-    implicitWidth: row.implicitWidth + th.sp6
-    implicitHeight: th.dp(24)
-    radius: th.radiusBadge
+    implicitWidth: row.implicitWidth + th.sp4 * 2
+    implicitHeight: th.dp(22)
+    radius: th.radiusPill
     color: root.fillColor
-    border.width: 1
-    border.color: th.fill(root.tint, th.isDark ? 0.28 : 0.14)
 
     Behavior on color { ColorAnimation { duration: th.duration } }
-    Behavior on border.color { ColorAnimation { duration: th.duration } }
 
     Row {
         id: row
         anchors.centerIn: parent
-        spacing: th.sp2
+        spacing: th.sp1
+
         Icon {
             name: root.iconName
-            iconSize: th.dp(12)
+            iconSize: th.dp(11)
             tint: root.tint
             visible: name.length > 0
             anchors.verticalCenter: parent.verticalCenter

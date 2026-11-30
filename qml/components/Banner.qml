@@ -4,8 +4,9 @@ import QtQuick.Layouts
 import "../theme"
 import "."
 
-// 全局状态提示横幅（规范 4.9）：背景 bannerBg、8 圆角、左图标、正文白、
-// 可点击链接主色、右侧可关闭。用于断网、认证失败等全局提示。
+// Banner —— 全局状态提示条（规范 §5.3：浮层/提示走状态色低透明底 + 同色图标）。
+// Inline status banner: tinted fill of the status color, matching icon, 13pt message,
+// optional text link and a 44dp close target.
 Rectangle {
     id: root
     Theme { id: th }
@@ -17,12 +18,12 @@ Rectangle {
     signal linkClicked()
     signal dismissed()
 
-    color: th.bannerBg
+    color: th.fill(root.tint, th.isDark ? 0.16 : 0.10)
     radius: th.radiusCard
     border.width: 1
-    border.color: th.border
+    border.color: th.fill(root.tint, th.isDark ? 0.32 : 0.22)
     Layout.fillWidth: true
-    implicitHeight: contentRow.visible ? contentRow.implicitHeight + th.sp4 * 2 : 0
+    implicitHeight: contentRow.visible ? contentRow.implicitHeight + th.sp3 * 2 : 0
     Behavior on implicitHeight {
         NumberAnimation { duration: th.durationNormal; easing.type: Easing.InOutQuad }
     }
@@ -30,7 +31,7 @@ Rectangle {
     RowLayout {
         id: contentRow
         anchors.fill: parent
-        anchors.margins: th.sp4
+        anchors.margins: th.sp3
         visible: root.message.length > 0
         spacing: th.sp4
 
@@ -38,26 +39,31 @@ Rectangle {
             name: root.iconName
             iconSize: th.dp(18)
             tint: root.tint
-            Layout.alignment: Qt.AlignTop
+            Layout.alignment: Qt.AlignTop | Qt.AlignVCenter
         }
 
         ColumnLayout {
-            spacing: 0
+            spacing: th.sp1
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
 
             QQC.Label {
                 text: root.message
                 color: th.text
-                font.pixelSize: th.fontFootnote
+                font.pixelSize: th.fontSubhead
+                lineHeight: th.lineHeightBody
                 wrapMode: Text.Wrap
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
             }
             QQC.Label {
                 visible: root.linkText.length > 0
                 text: root.linkText
-                color: th.primary
+                color: root.tint
                 font.pixelSize: th.fontFootnote
+                font.weight: th.weightMedium
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
 
                 MouseArea {
                     anchors.fill: parent
@@ -67,17 +73,26 @@ Rectangle {
             }
         }
 
-        Icon {
-            name: "xmark"
-            iconSize: th.dp(16)
-            tint: th.muted
+        QQC.Button {
+            id: closeButton
+            implicitWidth: th.touchTarget
+            implicitHeight: th.touchTarget
+            padding: 0
+            hoverEnabled: true
             Layout.alignment: Qt.AlignTop
+            Accessible.role: Accessible.Button
+            Accessible.name: (app.i18n.dictionary["common.close"] || "")
+            onClicked: root.dismissed()
 
-            MouseArea {
-                anchors.fill: parent
-                anchors.margins: -th.sp2
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.dismissed()
+            contentItem: Icon {
+                name: "xmark"
+                iconSize: th.dp(14)
+                tint: closeButton.hovered ? th.text : th.secondaryLabel
+            }
+            background: Rectangle {
+                radius: th.radiusSmall
+                color: closeButton.down ? th.controlPressed
+                     : closeButton.hovered ? th.controlHover : "transparent"
             }
         }
     }

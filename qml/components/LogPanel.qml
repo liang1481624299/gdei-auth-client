@@ -40,6 +40,7 @@ BaseCard {
                     font.pixelSize: th.fontHeadline
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                 }
             }
             BaseButton {
@@ -160,6 +161,7 @@ BaseCard {
                                 color: root.levelColor(modelData.level)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                             }
                         }
                         QQC.Label {

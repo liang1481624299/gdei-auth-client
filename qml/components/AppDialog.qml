@@ -4,6 +4,9 @@ import QtQuick.Layouts
 import "../theme"
 import "."
 
+// AppDialog —— HIG 提醒弹窗（规范 §9.2）。
+// 只用于打断任务也必须知道的关键信息；标题具体、描述完整句子、最多三个按钮、
+// 破坏性操作走危险样式且必须提供取消出口；Esc / 取消按钮均可关闭。
 QQC.Dialog {
     id: dialog
     Theme { id: th }
@@ -17,7 +20,7 @@ QQC.Dialog {
 
     parent: QQC.Overlay.overlay
     anchors.centerIn: parent
-    width: Math.min(th.dp(420), Math.max(0, parent.width - th.sp8))
+    width: Math.min(th.dp(400), Math.max(0, parent.width - th.sp10 * 2))
     modal: true
     focus: true
     padding: th.sp10
@@ -28,7 +31,7 @@ QQC.Dialog {
     contentItem: QQC.ScrollView {
         id: dialogScroll
         clip: true
-        implicitHeight: Math.min(dialogColumn.implicitHeight + th.sp8,
+        implicitHeight: Math.min(dialogColumn.implicitHeight + th.sp2,
                                   Math.max(th.dp(180), dialog.parent.height - th.sp16))
         contentWidth: availableWidth
         contentHeight: dialogColumn.implicitHeight
@@ -40,29 +43,33 @@ QQC.Dialog {
         ColumnLayout {
             id: dialogColumn
             width: dialogScroll.availableWidth
-            spacing: th.sp4
+            spacing: th.sp3
 
             QQC.Label {
                 text: dialog.title
                 color: th.textPrimary
                 font.pixelSize: th.fontTitle3
                 font.weight: th.weightSemibold
+                lineHeight: th.lineHeightTight
                 wrapMode: Text.Wrap
                 visible: text.length > 0
                 Layout.fillWidth: true
             }
             QQC.Label {
                 text: dialog.message
-                color: th.text
-                font.pixelSize: th.fontBody
+                color: th.secondaryLabel
+                font.pixelSize: th.fontSubhead
+                lineHeight: th.lineHeightBody
                 wrapMode: Text.Wrap
                 visible: text.length > 0
                 Layout.fillWidth: true
             }
             QQC.Label {
                 text: dialog.detail
-                color: th.muted
+                color: th.tertiaryLabel
                 font.pixelSize: th.fontFootnote
+                font.family: th.monoFontFamily
+                lineHeight: th.lineHeightBody
                 wrapMode: Text.WrapAnywhere
                 visible: text.length > 0
                 Layout.fillWidth: true
@@ -70,42 +77,52 @@ QQC.Dialog {
         }
     }
 
-    footer: RowLayout {
-        spacing: th.sp4
+    footer: ColumnLayout {
+        spacing: th.sp3
 
-        Item { Layout.fillWidth: true }
-        BaseButton {
-            id: cancelButton
-            text: dialog.cancelText
-            type: "ghost"
-            visible: dialog.showCancel && text.length > 0
-            // 破坏性操作默认焦点给「取消」，回车不会误伤数据。
-            // For destructive dialogs the safe action takes default focus.
-            focus: dialog.destructive && dialog.showCancel
-            onClicked: dialog.reject()
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.leftMargin: -dialog.padding
+            Layout.rightMargin: -dialog.padding
+            height: th.dp(1)
+            color: th.separator
         }
-        BaseButton {
-            id: confirmButton
-            text: dialog.confirmText
-            type: dialog.destructive ? "danger" : "primary"
-            visible: text.length > 0
-            focus: !(dialog.destructive && dialog.showCancel)
-            onClicked: dialog.accept()
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: th.sp4
+
+            Item { Layout.fillWidth: true }
+            BaseButton {
+                id: cancelButton
+                text: dialog.cancelText
+                type: "ghost"
+                visible: dialog.showCancel && text.length > 0
+                // 破坏性操作默认焦点给「取消」，回车不会误伤数据。
+                focus: dialog.destructive && dialog.showCancel
+                onClicked: dialog.reject()
+            }
+            BaseButton {
+                id: confirmButton
+                text: dialog.confirmText
+                type: dialog.destructive ? "danger" : "primary"
+                visible: text.length > 0
+                focus: !(dialog.destructive && dialog.showCancel)
+                onClicked: dialog.accept()
+            }
         }
     }
 
     background: Rectangle {
-        radius: th.radiusCard
-        color: th.card
+        radius: th.radiusLarge
+        color: th.isDark ? "#2C2C2E" : "#FFFFFF"
         border.width: 1
-        border.color: th.border
+        border.color: th.isDark ? "#3A3A3C" : "#E5E5EA"
     }
 
     enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: th.durationNormal } }
     exit: Transition { NumberAnimation { property: "opacity"; from: 1; to: 0; duration: th.durationFast } }
 
-    // Esc 已在 closePolicy 处理；这里补上「取消按钮」的键盘可达性。
-    // Esc is handled by closePolicy; this keeps the cancel button keyboard-reachable.
     onOpened: {
         if (dialog.destructive && dialog.showCancel)
             cancelButton.forceActiveFocus();

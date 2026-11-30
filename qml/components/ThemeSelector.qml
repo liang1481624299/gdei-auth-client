@@ -5,7 +5,7 @@ import "../theme"
 import "."
 
 // 外观主题选择器：跟随系统 / 浅色 / 深色，三态持久化到配置。
-// Appearance selector: follow system / light / dark; persisted to config.
+// HIG 设置行内的值样式：无边框，右侧取值 + 下拉箭头，点按弹出选项。
 QQC.ComboBox {
     id: control
     Theme { id: th }
@@ -30,14 +30,14 @@ QQC.ComboBox {
                  ? label(modes[currentIndex].value) : ""
 
     implicitHeight: th.touchTarget
-    implicitWidth: th.dp(160)
-    leftPadding: th.sp4
-    rightPadding: th.sp6
+    implicitWidth: Math.min(th.dp(180), contentRow.implicitWidth + th.sp6 * 2 + th.dp(18))
+    leftPadding: th.sp2
+    rightPadding: th.dp(20)
     topPadding: 0
     bottomPadding: 0
-    font.pixelSize: th.fontSubhead
-    font.weight: th.weightMedium
+    font.pixelSize: th.fontBody
     hoverEnabled: true
+    focusPolicy: Qt.StrongFocus
     onActivated: function(index) {
         if (index >= 0 && index < modes.length)
             app.applyTheme(modes[index].value);
@@ -45,19 +45,27 @@ QQC.ComboBox {
 
     background: Rectangle {
         radius: th.radiusSmall
-        color: !control.enabled ? th.disabledBackground
-             : control.pressed ? th.controlPressed
-             : control.hovered ? th.controlHover : th.field
-        border.width: 1
-        border.color: control.activeFocus ? th.primary : th.separator
+        color: control.pressed ? th.controlPressed
+             : control.hovered ? th.controlHover : "transparent"
         Behavior on color { ColorAnimation { duration: th.durationFast } }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: th.dp(1)
+            radius: th.radiusSmall
+            color: "transparent"
+            border.width: th.dp(2)
+            border.color: th.focusRing
+            visible: control.activeFocus
+        }
     }
 
     contentItem: RowLayout {
+        id: contentRow
         spacing: th.sp2
         QQC.Label {
             text: control.displayText
-            color: control.enabled ? th.text : th.disabledText
+            color: control.enabled ? th.secondaryLabel : th.disabledText
             font: control.font
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
@@ -68,9 +76,9 @@ QQC.ComboBox {
 
     indicator: Icon {
         name: "chevronDown"
-        iconSize: th.dp(12)
-        tint: th.muted
-        x: control.width - width - th.dp(12)
+        iconSize: th.dp(13)
+        tint: th.tertiaryLabel
+        x: control.width - width - th.sp3
         y: (control.height - height) / 2
         rotation: control.pressed ? 180 : 0
         Behavior on rotation { NumberAnimation { duration: th.durationFast } }
@@ -80,7 +88,7 @@ QQC.ComboBox {
         required property var modelData
         required property int index
         width: ListView.view ? ListView.view.width : control.width
-        height: th.touchTarget
+        height: th.dp(40)
         highlighted: control.highlightedIndex === index
         hoverEnabled: true
 
@@ -92,10 +100,10 @@ QQC.ComboBox {
         contentItem: QQC.Label {
             text: control.label(modelData.value)
             color: control.currentIndex === index ? th.primary : th.text
-            font.pixelSize: th.fontSubhead
-            font.weight: control.currentIndex === index ? th.weightSemibold : th.weightRegular
-            leftPadding: 10
-            rightPadding: 10
+            font.pixelSize: th.fontBody
+            font.weight: control.currentIndex === index ? th.weightMedium : th.weightRegular
+            leftPadding: th.sp3
+            rightPadding: th.sp3
             verticalAlignment: Text.AlignVCenter
             elide: Text.ElideRight
         }
@@ -103,9 +111,9 @@ QQC.ComboBox {
 
     popup: QQC.Popup {
         id: popup
-        width: Math.max(120, Math.min(Math.max(control.width, 156), control.Window.width - th.sp8))
+        width: Math.max(th.dp(160), Math.min(Math.max(control.width, th.dp(160)), control.Window.width - th.sp8))
         height: Math.min(contentItem.implicitHeight + topPadding + bottomPadding,
-                         Math.max(th.touchTarget * 2, control.Window.height - th.sp8), 300)
+                         Math.max(th.touchTarget * 2, control.Window.height - th.sp8), th.dp(300))
         padding: th.sp2
         x: {
             var origin = control.mapToItem(null, 0, 0);
@@ -132,10 +140,10 @@ QQC.ComboBox {
         }
 
         background: Rectangle {
-            radius: th.radius
-            color: th.surfaceElevated
+            radius: th.radiusCard
+            color: th.isDark ? "#2C2C2E" : "#FFFFFF"
             border.width: 1
-            border.color: th.separator
+            border.color: th.border
         }
 
         enter: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: th.durationFast } }

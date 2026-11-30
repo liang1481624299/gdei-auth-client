@@ -3,9 +3,9 @@
 // 装配核心对象并注入 QML 根上下文；业务逻辑全部在 C++，QML 只做交互。
 // Wire up core objects and inject them into the QML root context.
 #include <QtGlobal>
+#include <QQuickWindow>
 #ifdef Q_OS_WIN
 #include <QApplication>
-#include <QQuickWindow>
 #else
 #include <QGuiApplication>
 #endif
@@ -275,6 +275,20 @@ int main(int argc, char* argv[]) {
                      &app, []() { gcStage(QStringLiteral("!!! objectCreationFailed")); QGuiApplication::exit(-1); });
     gcStage(QStringLiteral("loading ") + url.toString());
     engine.load(url);
+
+    // VISUAL-CHECK: render the window to a PNG and exit (development only).
+    for (const QString& arg : app.arguments()) {
+        if (!arg.startsWith(QStringLiteral("--grab=")))
+            continue;
+        const QString grabPath = arg.mid(7);
+        if (auto* grabWindow = qobject_cast<QQuickWindow*>(engine.rootObjects().value(0))) {
+            QTimer::singleShot(1800, &app, [grabWindow, grabPath]() {
+                grabWindow->grabWindow().save(grabPath, "PNG");
+                QCoreApplication::quit();
+            });
+        }
+    }
+
     gcStage(QStringLiteral("loaded, rootObjects=%1").arg(engine.rootObjects().size()));
 
 #ifdef Q_OS_WIN

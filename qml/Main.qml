@@ -63,6 +63,18 @@ Window {
         }
     }
 
+    // 起始页：默认首页；`--page=N` 仅用于本地视觉走查（0…11），正常启动不传参。
+    readonly property int initialPage: {
+        var args = Qt.application.arguments;
+        for (var i = 0; i < args.length; i++) {
+            if (args[i].indexOf("--page=") === 0) {
+                var n = parseInt(args[i].substring(7));
+                return isNaN(n) ? 0 : Math.max(0, Math.min(11, n));
+            }
+        }
+        return 0;
+    }
+
     Component {
         id: mainShellComponent
 
@@ -111,7 +123,7 @@ Window {
 
                 StackLayout {
                     id: stack
-                    currentIndex: 0
+                    currentIndex: root.initialPage
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredHeight: 0

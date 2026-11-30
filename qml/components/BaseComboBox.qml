@@ -4,8 +4,9 @@ import QtQuick.Layouts
 import "../theme"
 import "."
 
-// BaseComboBox —— 下拉选择（规范 4.1/4.3）。
-// 与输入框同轮廓样式；下拉箭头用 chevronDown（与页面跳转 chevronRight 区分）。
+// BaseComboBox —— HIG 下拉选择（规范 §9.5）。
+// 与输入框同轮廓：field 填充 + 1px 描边，44dp 高；箭头用 chevronDown，
+// 与页面跳转 chevronRight 严格区分（UI-DESIGN-SPEC §6）。
 ColumnLayout {
     id: root
     Theme { id: th }
@@ -18,14 +19,16 @@ ColumnLayout {
     property bool enabled: true
     signal activated(int index)
 
-    spacing: th.sp2
+    spacing: th.sp3
     Layout.fillWidth: true
+    Layout.minimumWidth: 0
 
     QQC.Label {
         text: root.label
         visible: text.length > 0
         color: th.secondaryLabel
         font.pixelSize: th.fontFootnote
+        font.weight: th.weightMedium
         Layout.fillWidth: true
     }
 
@@ -39,7 +42,6 @@ ColumnLayout {
 
         Accessible.role: Accessible.ComboBox
         Accessible.name: root.label.length > 0 ? root.label : combo.displayText
-        // 内边距属于 Control 自身；contentItem 内的 RowLayout 不接受 padding 属性。
         leftPadding: th.sp4
         rightPadding: th.sp4
 
@@ -64,11 +66,12 @@ ColumnLayout {
                 color: combo.enabled ? th.text : th.tertiaryLabel
                 font.pixelSize: th.fontBody
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 elide: Text.ElideRight
             }
             Icon {
                 name: "chevronDown"
-                iconSize: th.dp(16)
+                iconSize: th.dp(15)
                 tint: combo.enabled ? th.secondaryLabel : th.tertiaryLabel
                 rotation: combo.popup.visible ? 180 : 0
                 Behavior on rotation { NumberAnimation { duration: th.duration } }
@@ -77,9 +80,10 @@ ColumnLayout {
 
         background: Rectangle {
             radius: th.radiusControl
-            color: "transparent"
-            border.width: 1
-            border.color: combo.pressed ? th.primary : th.border
+            color: th.field
+            border.width: combo.activeFocus || combo.popup.visible ? 2 : 1
+            border.color: combo.activeFocus || combo.popup.visible ? th.primary : th.border
+            Behavior on border.color { ColorAnimation { duration: th.durationFast } }
         }
 
         indicator: Item { }
@@ -87,37 +91,40 @@ ColumnLayout {
         popup: QQC.Popup {
             y: combo.height + th.sp2
             width: combo.width
-            implicitHeight: Math.min(contentColumn.implicitHeight, th.dp(260))
+            implicitHeight: Math.min(contentColumn.implicitHeight + th.sp4 * 2, th.dp(300))
             padding: th.sp2
             background: Rectangle {
-                radius: th.radiusControl
+                radius: th.radiusCard
                 color: th.card
                 border.width: 1
                 border.color: th.border
             }
             contentItem: ColumnLayout {
                 id: contentColumn
-                spacing: 0
+                spacing: th.sp1
                 Repeater {
                     model: combo.popup.visible ? combo.count : 0
                     delegate: Rectangle {
                         required property int index
                         Layout.fillWidth: true
-                        implicitHeight: th.dp(38)
+                        implicitHeight: th.dp(40)
+                        radius: th.radiusSmall
                         color: combo.currentIndex === index ? th.primaryFill
                               : hoverHandler.hovered ? th.controlHover : "transparent"
-                        radius: th.radiusBadge
                         HoverHandler { id: hoverHandler }
                         QQC.Label {
                             anchors.fill: parent
-                            anchors.leftMargin: th.sp6
+                            anchors.leftMargin: th.sp3
+                            anchors.rightMargin: th.sp3
                             verticalAlignment: Text.AlignVCenter
                             text: combo.textAt(index)
                             color: combo.currentIndex === index ? th.primary : th.text
                             font.pixelSize: th.fontBody
+                            elide: Text.ElideRight
                         }
                         MouseArea {
                             anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
                             onClicked: { combo.currentIndex = index; combo.popup.close() }
                         }
                     }
@@ -131,6 +138,7 @@ ColumnLayout {
         visible: text.length > 0
         color: th.secondaryLabel
         font.pixelSize: th.fontFootnote
+        lineHeight: th.lineHeightBody
         wrapMode: Text.Wrap
         Layout.fillWidth: true
     }

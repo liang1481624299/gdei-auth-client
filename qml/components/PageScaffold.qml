@@ -4,8 +4,11 @@ import QtQuick.Layouts
 import "../theme"
 import "."
 
-// PageScaffold —— 页面骨架：左对齐标题区 + 可滚动内容 + 底部粘性区。
-// 保留旧 API：title / subtitle / showBack / backText / back() / sticky / content / contentMaxWidth / localized()。
+// PageScaffold —— 页面骨架：HIG 大标题 + 可滚动内容 + 底部粘性区。
+// HIG large-title page: 34pt bold title, 14pt secondary subtitle, optional back row,
+// centred max-width content column and a sticky bottom slot.
+// 保留旧 API：title / subtitle / showBack / backText / back() / sticky / content /
+// contentMaxWidth / localized()。
 Rectangle {
     id: root
     Theme { id: th }
@@ -33,7 +36,6 @@ Rectangle {
         QQC.ScrollBar.vertical: QQC.ScrollBar { policy: QQC.ScrollBar.AsNeeded }
 
         // 滚轮缓动：一格滚轮一步固定步长，用动画过渡，避免硬跳一大段。
-        // Wheel easing: one notch equals one fixed step, animated instead of jumping.
         NumberAnimation {
             id: wheelAnim
             target: flick
@@ -42,12 +44,8 @@ Rectangle {
             easing.type: Easing.OutCubic
         }
 
-        // 用户开始拖动时打断滚轮动画，避免两股位移打架。
-        // Cancel the wheel animation once the user starts dragging.
         onMovementStarted: wheelAnim.stop()
 
-        // 页面级滚轮：桌面鼠标 / 触控板统一走这里，到底/到顶时把手势让给外层。
-        // Page-level wheel for mouse and touchpad; hand off at the edges.
         WheelHandler {
             id: pageWheel
             acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -62,7 +60,6 @@ Rectangle {
 
                 var maxY = Math.max(0, flick.contentHeight - flick.height);
                 var nextY = Math.max(0, Math.min(maxY, flick.contentY - delta));
-                // 已到顶 / 到底：不接受事件，交给外层或系统处理。
                 if (Math.abs(nextY - flick.contentY) < 0.01) {
                     event.accepted = false;
                     return;
@@ -83,59 +80,91 @@ Rectangle {
             spacing: 0
 
             // 顶部安全区
-            Item { width: parent.width; height: th.sp6 }
+            Item { width: parent.width; height: th.headerTopGap }
 
-            // 标题区（左对齐）
-            Row {
+            // 返回行（子页）：与标题左对齐，箭头占 44dp 命中区。
+            Item {
                 width: parent.width
-                spacing: th.sp4
-                visible: root.showBack || root.title.length > 0 || root.subtitle.length > 0
+                height: root.showBack ? th.touchTarget : 0
+                visible: root.showBack
 
                 QQC.Button {
-                    visible: root.showBack
-                    flat: true
-                    hoverEnabled: true
-                    padding: 0
-                    implicitWidth: Math.max(contentItem.implicitWidth + th.sp4, th.touchTarget)
+                    id: backButton
+                    anchors.left: parent.left
+                    anchors.leftMargin: -th.sp3
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: Math.max(backContent.implicitWidth + th.sp4, th.touchTarget)
                     implicitHeight: th.touchTarget
+                    padding: 0
+                    hoverEnabled: true
+                    focusPolicy: Qt.StrongFocus
                     onClicked: root.back()
-                    contentItem: Row {
-                        spacing: th.sp2
-                        Icon { name: "chevronLeft"; iconSize: th.dp(18); tint: th.text; anchors.verticalCenter: parent.verticalCenter }
-                        QQC.Label { text: root.backText; color: th.text; font.pixelSize: th.fontBody; anchors.verticalCenter: parent.verticalCenter; visible: text.length > 0 }
-                    }
-                    background: Rectangle { color: parent.hovered ? th.controlHover : "transparent"; radius: th.radiusControl }
-                }
+                    Accessible.role: Accessible.Button
+                    Accessible.name: root.backText.length > 0 ? root.backText : root.localized("action.back")
 
-                Column {
-                    width: parent.width - (root.showBack ? th.touchTarget : 0)
-                    spacing: th.sp2
-                    QQC.Label {
-                        text: root.localized(root.title)
-                        visible: text.length > 0
-                        color: th.textPrimary
-                        font.pixelSize: th.fontTitle3
-                        font.weight: th.weightBold
-                        wrapMode: Text.WordWrap
-                        width: parent.width
+                    contentItem: Row {
+                        id: backContent
+                        anchors.centerIn: parent
+                        spacing: th.sp1
+                        Icon {
+                            name: "chevronLeft"
+                            iconSize: th.dp(20)
+                            tint: th.primary
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        QQC.Label {
+                            text: root.backText
+                            color: th.primary
+                            font.pixelSize: th.fontBody
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: text.length > 0
+                        }
                     }
-                    QQC.Label {
-                        text: root.localized(root.subtitle)
-                        visible: text.length > 0
-                        color: th.secondaryLabel
-                        font.pixelSize: th.fontFootnote
-                        wrapMode: Text.WordWrap
-                        width: parent.width
+                    background: Rectangle {
+                        radius: th.radiusSmall
+                        color: backButton.down ? th.controlPressed
+                             : backButton.hovered ? th.controlHover : "transparent"
+                        Behavior on color { ColorAnimation { duration: th.durationFast } }
                     }
                 }
             }
 
-            Item { width: parent.width; height: th.sp8 }
+            Item { width: parent.width; height: root.showBack ? th.sp2 : 0 }
+
+            // 标题区（HIG 大标题，左对齐）
+            Column {
+                width: parent.width
+                spacing: th.sp2
+                visible: root.showBack || root.title.length > 0 || root.subtitle.length > 0
+
+                QQC.Label {
+                    text: root.localized(root.title)
+                    visible: text.length > 0
+                    color: th.textPrimary
+                    font.pixelSize: th.fontLarge
+                    font.weight: th.weightBold
+                    font.letterSpacing: -0.4
+                    lineHeight: th.lineHeightTight
+                    wrapMode: Text.WordWrap
+                    width: parent.width
+                }
+                QQC.Label {
+                    text: root.localized(root.subtitle)
+                    visible: text.length > 0
+                    color: th.secondaryLabel
+                    font.pixelSize: th.fontBody
+                    lineHeight: th.lineHeightBody
+                    wrapMode: Text.WordWrap
+                    width: parent.width
+                }
+            }
+
+            Item { width: parent.width; height: th.headerBottomGap }
 
             ColumnLayout {
                 id: contentCol
                 width: parent.width
-                spacing: th.sp8
+                spacing: th.sp6
             }
 
             Item { width: parent.width; height: th.sp12 }

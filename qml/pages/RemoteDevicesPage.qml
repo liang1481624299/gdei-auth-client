@@ -57,6 +57,7 @@ PageScaffold {
                     font.pixelSize: th.fontFootnote
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignTop
                 }
             }

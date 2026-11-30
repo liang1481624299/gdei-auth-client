@@ -45,7 +45,7 @@ PageScaffold {
             }
 
             Rectangle {
-                width: parent.width
+                Layout.fillWidth: true
                 implicitHeight: infoToastsRow.implicitHeight
                 radius: th.radiusSmall
                 color: th.field
@@ -54,7 +54,7 @@ PageScaffold {
 
                 SettingRow {
                     id: infoToastsRow
-                    width: parent.width
+                    anchors.fill: parent
                     title: (app.i18n.dictionary["events.infoToasts"])
                     BaseSwitch {
                         checked: app.events.infoToasts

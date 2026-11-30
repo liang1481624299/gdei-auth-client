@@ -192,6 +192,9 @@ qt_add_qml_module(gdei-auth-client
         qml/pages/DeviceDetailPage.qml
         qml/theme/Theme.qml
         qml/components/BaseCard.qml
+        qml/components/ListGroup.qml
+        qml/components/ListRow.qml
+        qml/components/SectionHeader.qml
         qml/components/StatusListCard.qml
         qml/components/BaseButton.qml
         qml/components/BaseTextField.qml

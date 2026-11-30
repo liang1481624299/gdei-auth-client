@@ -37,6 +37,7 @@ PageScaffold {
                 ColumnLayout {
                     spacing: th.sp2
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
 
                     QQC.Label {
                         text: (app.i18n.dictionary["app.title"])
@@ -72,6 +73,7 @@ PageScaffold {
                     font.pixelSize: th.fontBody
                     wrapMode: Text.Wrap
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                 }
                 QQC.Label {
                     text: "0.3.2"
