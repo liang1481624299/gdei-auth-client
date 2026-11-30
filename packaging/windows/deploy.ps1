@@ -69,11 +69,20 @@ $crtNames = @(
 )
 
 $crtSources = @()
-# 收集候选 VC 安装根：优先环境变量，再扫 VS2022/2019 标准安装目录。
-# Gather candidate VC roots: env var first, then standard VS2022/2019 install paths.
+# 收集候选 VC 安装根：优先环境变量，再用 vswhere 运行时探测（版本/版本号无关，
+# 避免硬编码 2022/Enterprise 路径在镜像升级到 VS2026 后失效），最后兜底旧版硬编码路径。
+# Gather VC roots: env var first, then vswhere (edition/version agnostic so a VS2026
+# image does not break a hardcoded 2022 path), legacy hardcoded paths last.
 $vcRoots = @()
 if ($env:VCINSTALLDIR) { $vcRoots += $env:VCINSTALLDIR }
-$vsRoots = @(
+
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+if (Test-Path $vswhere) {
+    $vsInstall = & $vswhere -latest -products * -property installationPath 2>$null
+    if ($vsInstall) { $vcRoots += (Join-Path $vsInstall "VC") }
+}
+
+$legacyRoots = @(
     "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC",
     "C:\Program Files\Microsoft Visual Studio\2022\Professional\VC",
     "C:\Program Files\Microsoft Visual Studio\2022\Community\VC",
@@ -81,13 +90,16 @@ $vsRoots = @(
     "C:\Program Files (x86)\Microsoft Visual Studio\2019\Professional\VC",
     "C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\VC"
 )
-foreach ($vr in $vsRoots) { if (Test-Path $vr) { $vcRoots += $vr } }
+foreach ($vr in $legacyRoots) { if (Test-Path $vr) { $vcRoots += $vr } }
+$vcRoots = $vcRoots | Select-Object -Unique
 
 foreach ($vc in $vcRoots) {
-    # Redist\MSVC\<version>\x64\Microsoft.VC143.CRT\*.dll （合并 CRT，首选）
-    $crtSources += Get-ChildItem -Path (Join-Path $vc "Redist\MSVC") `
+    if (-not (Test-Path $vc)) { continue }
+    # 合并 CRT：Redist\MSVC\<ver>\Microsoft.VC143.CRT\x64\*.dll，DLL 在 x64 子目录。
+    # Merged CRT: the DLLs live under the x64 subfolder of Microsoft.VC143.CRT.
+    Get-ChildItem -Path (Join-Path $vc "Redist\MSVC") `
         -Recurse -Directory -Filter "Microsoft.VC143.CRT" -ErrorAction SilentlyContinue |
-        ForEach-Object { $_.FullName }
+        ForEach-Object { $crtSources += (Join-Path $_.FullName "x64") }
     # 兜底：VC Tools 头/库同级 bin\Hostx64\x64
     $crtSources += (Join-Path $vc "bin\Hostx64\x64")
 }
