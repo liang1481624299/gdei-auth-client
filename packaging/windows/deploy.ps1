@@ -91,19 +91,39 @@ $legacyRoots = @(
     "C:\Program Files (x86)\Microsoft Visual Studio\2019\Community\VC"
 )
 foreach ($vr in $legacyRoots) { if (Test-Path $vr) { $vcRoots += $vr } }
+
+# 文件系统兜底扫描：<VS 根>\<版本>\<版本>\VC（覆盖 VS2026 的 \18\Enterprise 新布局）。
+# Filesystem fallback: <VS root>\<version>\<edition>\VC, covering the VS2026 \18\Enterprise layout.
+foreach ($vsBase in @("C:\Program Files\Microsoft Visual Studio", "C:\Program Files (x86)\Microsoft Visual Studio")) {
+    if (Test-Path $vsBase) {
+        Get-ChildItem -Path $vsBase -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+            Get-ChildItem -Path $_.FullName -Directory -ErrorAction SilentlyContinue | ForEach-Object {
+                $vcCandidate = Join-Path $_.FullName "VC"
+                if (Test-Path $vcCandidate) { $vcRoots += $vcCandidate }
+            }
+        }
+    }
+}
 $vcRoots = $vcRoots | Select-Object -Unique
 
 foreach ($vc in $vcRoots) {
     if (-not (Test-Path $vc)) { continue }
-    # 合并 CRT：Redist\MSVC\<ver>\Microsoft.VC143.CRT\x64\*.dll，DLL 在 x64 子目录。
-    # Merged CRT: the DLLs live under the x64 subfolder of Microsoft.VC143.CRT.
+    # 合并 Redist：Microsoft.VC143/VC144.CRT\x64\*.dll（VS2026 起重命名为 VC144）。
+    # Merged redist: VC143 (VS2022) or VC144 (VS2026), DLLs under the x64 subfolder.
     Get-ChildItem -Path (Join-Path $vc "Redist\MSVC") `
-        -Recurse -Directory -Filter "Microsoft.VC143.CRT" -ErrorAction SilentlyContinue |
+        -Recurse -Directory -Filter "Microsoft.VC14*.CRT" -ErrorAction SilentlyContinue |
         ForEach-Object { $crtSources += (Join-Path $_.FullName "x64") }
-    # 兜底：VC Tools 头/库同级 bin\Hostx64\x64
+    # 工具链 bin：VC\Tools\MSVC\<ver>\bin\Hostx64\x64\*.dll。
+    # Toolchain bin under VC\Tools\MSVC\<version>\bin\Hostx64\x64.
+    Get-ChildItem -Path (Join-Path $vc "Tools\MSVC") `
+        -Recurse -Directory -Filter "Hostx64" -ErrorAction SilentlyContinue |
+        ForEach-Object { $crtSources += (Join-Path $_.FullName "x64") }
+    # 旧版布局兜底：VC\bin\Hostx64\x64
     $crtSources += (Join-Path $vc "bin\Hostx64\x64")
 }
 $crtSources = $crtSources | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+Write-Host "CRT candidate VC roots: $($vcRoots -join '; ')"
+Write-Host "CRT candidate sources: $($crtSources -join '; ')"
 
 foreach ($name in $crtNames) {
     if (Test-Path (Join-Path $staging $name)) { continue }
