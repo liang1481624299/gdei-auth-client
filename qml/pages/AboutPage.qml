@@ -76,7 +76,7 @@ PageScaffold {
                     Layout.minimumWidth: 0
                 }
                 QQC.Label {
-                    text: "0.3.2"
+                    text: "0.3.3"
                     color: th.text
                     font.pixelSize: th.fontBody
                     font.weight: th.weightMedium
