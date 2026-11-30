@@ -1,9 +1,18 @@
 // src/net/LanDiscovery.cpp
 // 内网发现引擎实现 / LAN discovery engine implementation.
 // 三通道说明见 LanDiscovery.hpp。/ See the header for the three channels.
-#if defined(Q_OS_WIN)
-// winsock2 必须先于其它 Windows 头文件 / winsock2 must be included first on Windows.
+#if defined(_WIN32)
+// SDK 头置顶：winsock2 先于 windows 包装头，再引 iphlpapi。
+// MSVC 下 MIB 头(ifmib/nldef/iprtrmib/ipifcons)依赖 windows.h 基础类型，
+// 缺这一步会在 MIB 结构体字段上报 C3646/C2143/C2159。
+// SDK headers first: winsock2 before the windows wrapper, then iphlpapi;
+// the MIB headers rely on base types from windows.h under MSVC.
 #include <winsock2.h>
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <qt_windows.h>
+#include <iphlpapi.h>
 #endif
 
 #include "net/LanDiscovery.hpp"
@@ -24,9 +33,7 @@
 #include "net/OuiDatabase.hpp"
 #include "net/SsdpProbe.hpp"
 
-#if defined(Q_OS_WIN)
-#include <iphlpapi.h>
-#else
+#if !defined(Q_OS_WIN)
 #include <netinet/in.h>
 #include <sys/socket.h>
 #endif
