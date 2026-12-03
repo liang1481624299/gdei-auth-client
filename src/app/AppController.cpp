@@ -11,6 +11,7 @@
 #include "app/DiagnosticsController.hpp"
 #include "app/SessionController.hpp"
 #include "core/CertificateStore.hpp"
+#include "core/CasClient.hpp"
 #include "core/ConfigStore.hpp"
 #include "core/OcrBridge.hpp"
 #include "core/I18n.hpp"
@@ -27,18 +28,22 @@ AppController::AppController(ConfigStore* config, Logger* /*logger*/, I18n* i18n
                              CertificateStore* certificates,
                              LanDiscoveryController* lanDiscovery,
                              DeviceMergeController* deviceMerge, OcrBridge* ocr,
+                             CasClient* cas,
                              QObject* parent)
     : QObject(parent), m_config(config), m_i18n(i18n), m_auth(auth), m_logs(logs),
       m_session(session), m_localDevices(localDevices), m_network(network),
       m_diagnostics(diagnostics),
       m_events(events), m_portalDevices(portalDevices), m_account(account),
       m_certificates(certificates), m_lanDiscovery(lanDiscovery),
-      m_deviceMerge(deviceMerge), m_ocr(ocr) {
+      m_deviceMerge(deviceMerge), m_ocr(ocr), m_cas(cas) {
     // 登出后清理自助门户会话，避免共享设备上的会话残留。
     connect(m_session, &SessionController::sessionCleared,
             m_portalDevices, &DeviceController::clearSession);
     connect(m_session, &SessionController::sessionCleared,
             m_account, &AccountController::clearSession);
+    // 应用会话清空时一并丢弃 CAS 会话与资料。
+    connect(m_session, &SessionController::sessionCleared,
+            m_cas, &CasClient::clearSession);
 }
 
 QObject* AppController::config() const { return m_config; }
@@ -57,6 +62,7 @@ QObject* AppController::certificates() const { return m_certificates; }
 QObject* AppController::lanDiscovery() const { return m_lanDiscovery; }
 QObject* AppController::ocr() const { return m_ocr; }
 QObject* AppController::deviceMerge() const { return m_deviceMerge; }
+QObject* AppController::cas() const { return m_cas; }
 
 void AppController::applyTheme(int mode) {
     m_config->setThemeMode(mode);

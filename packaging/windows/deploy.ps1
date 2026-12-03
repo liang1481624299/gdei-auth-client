@@ -125,6 +125,18 @@ $crtSources = $crtSources | Where-Object { $_ -and (Test-Path $_) } | Select-Obj
 Write-Host "CRT candidate VC roots: $($vcRoots -join '; ')"
 Write-Host "CRT candidate sources: $($crtSources -join '; ')"
 
+# MinGW 链路下编译器运行库是 libgcc_s_seh-1 / libstdc++-6 / libwinpthread-1，
+# windeployqt --compiler-runtime 已经把三件套拷进来了。此时再补 MSVC CRT 会把两套
+# 运行库混进同一个包（本次实测就是这样：MinGW 产物里混进了 vcruntime140/msvcp140）。
+# Under a MinGW toolchain the compiler runtime is libgcc/libstdc++/libwinpthread and
+# windeployqt --compiler-runtime has already copied them; back-filling the MSVC CRT then
+# mixes two runtimes into one package (observed: MinGW build shipping vcruntime140/msvcp140).
+$isMinGW = (Test-Path (Join-Path $staging "libstdc++-6.dll")) -or (Test-Path (Join-Path $staging "libgcc_s_seh-1.dll"))
+if ($isMinGW) {
+    Write-Host "MinGW toolchain detected; skipping MSVC CRT back-fill"
+    $crtNames = @()
+}
+
 foreach ($name in $crtNames) {
     if (Test-Path (Join-Path $staging $name)) { continue }
     foreach ($src in $crtSources) {

@@ -108,6 +108,28 @@ inline const QString ACCEPT_AJAX =
     "application/json, text/javascript, */*; q=0.01";
 inline const QString ACCEPT_LANGUAGE = "en-US,en;q=0.9";
 
+// ---- 统一身份认证 CAS / CAS SSO (security.gdei.edu.cn) ----
+// 依据 docs/CAS-PORTAL.md §2：本套部署不开放 serviceValidate 等票据校验端点，
+// 只能整链模拟浏览器（外壳 → login2022 表单 → POST → 跟随 body JS 跳转）。
+// No ticket-validation endpoints are exposed; the browser flow is reproduced end to end.
+inline const QString CAS_SCHEME  = "https";
+inline const QString CAS_HOST     = "security.gdei.edu.cn";
+inline const QString CAS_SHELL_PATH  = "/cas/login";      // 外壳页，种 JSESSIONID 并下发 sign
+inline const QString CAS_FORM_PATH   = "/cas/login2022";  // 真实表单，需 XHR 头
+inline const QString CAS_SUBMIT_PATH = "/cas/login";      // 表单 POST 目标
+// 门户回调：CAS 登录成功后的 service。实测用裸门户地址能落到 iportal 并带上
+// `?ticket=ST-...`；随后由客户端用该 ticket 主动调 /shiro-cas 兑换门户会话
+// （浏览器里这一步是 SPA 的 JS 做的）。若直接用 /shiro-cas 作 service，CAS
+// 会当作无回调处理、只回「已验证」确认页，反而到不了门户。
+inline const QString CAS_DEFAULT_SERVICE = "http://iportal.gdei.edu.cn";
+// 融合门户：CAS 落地后拉取主资料（userId=学号、userName=姓名）。
+inline const QString IPORTAL_HOST = "iportal.gdei.edu.cn";
+inline const QString IPORTAL_PROFILE_PATH = "/tryLoginUserInfo";
+inline const QString IPORTAL_GATEWAY_APP_ID = "ly-upp";
+// 门户前端签名密钥（取自 app.3c2.js：GatewayKey）。csrfToken 用
+// MD5("timestamp=<ms>,key=<GATEWAY_KEY>") 计算，已与真实请求逐字节核对。
+inline const QString IPORTAL_GATEWAY_KEY = "lianyi2019";
+
 // ---- 表单字段名 / Form field names ----
 inline constexpr const char* FIELD_FREE_OTP      = "freeOTP_secret_hidden";
 inline constexpr const char* FIELD_USERNAME      = "userName";

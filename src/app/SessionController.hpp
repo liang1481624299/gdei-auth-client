@@ -44,6 +44,11 @@ public:
 
     Q_INVOKABLE void login();
     Q_INVOKABLE void loginAutomatically();
+    // 启动时调用：先只读探测在线态。已在线只启动保活（绝不重复上线，否则会把
+    // 正在联网的设备踢下线）；确认离线才真正登录以恢复连接。
+    // Seed state on startup: probe only. If already online just arm keep-alive;
+    // only log in when confirmed offline, so an in-use device is never knocked off.
+    Q_INVOKABLE void ensureConnected();
     Q_INVOKABLE void logout();
     // 纯本地注销：停止保活、退出本机登录态并清空身份凭据；不调用 captive portal
     // 踢线接口，现有在线会话不主动释放。8080/设备本地会话随 sessionCleared 联动清除。

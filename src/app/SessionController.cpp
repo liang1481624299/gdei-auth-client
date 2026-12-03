@@ -5,6 +5,7 @@
 #include "core/Types.hpp"
 
 #include <QLatin1String>
+#include <QTimer>
 
 namespace gdei {
 
@@ -63,6 +64,41 @@ int SessionController::operation() const { return static_cast<int>(m_operation);
 
 void SessionController::login() { begin(ManualLogin); }
 void SessionController::loginAutomatically() { begin(AutomaticLogin); }
+
+void SessionController::ensureConnected()
+{
+    if (m_busy)
+        return;
+
+    // 已知在线：只启动保活，绝不重复上线。
+    if (m_auth->online()) {
+        setLoggedIn(true);
+        m_auth->startKeepAlive();
+        return;
+    }
+
+    // 在线态未知或离线：先做一次只读探测，再按结果决定是否恢复连接。
+    connect(m_auth, &AuthController::probeFinished, this,
+            [this](bool online, QString) {
+                if (online) {
+                    // 其实已在线：只开保活，不发上线请求。
+                    setLoggedIn(true);
+                    m_auth->startKeepAlive();
+                } else {
+                    // 确认离线：走正常登录流程恢复连接（成功后 finish() 会开保活）。
+                    loginAutomatically();
+                }
+            },
+            Qt::SingleShotConnection);
+
+    // 兜底：探测信号若因并发探测未发出，也要把保活挂上，保证后续能自恢复。
+    QTimer::singleShot(12000, this, [this] {
+        if (!m_loggedIn && !m_busy)
+            m_auth->startKeepAlive();
+    });
+
+    m_auth->refreshStatus();
+}
 
 void SessionController::promptLogin() { setLoginPromptOpen(true); }
 
