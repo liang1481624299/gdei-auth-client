@@ -275,7 +275,15 @@ int main(int argc, char* argv[]) {
     // The entry QML lives in the compiled resource; the path follows the module's
     // resource prefix plus the file's relative position. load(QUrl) is used to stay
     // compatible with Qt 6.4 (Debian bookworm), which lacks loadFromModule (6.5+).
+    // 手机 / 平板走响应式的 MainMobile.qml；桌面走新的固定 1280×800 桌面版 Main.qml。
+    // Mobile platforms load the responsive MainMobile.qml; desktop loads the new
+    // fixed 1280×800 desktop Main.qml. Entry selection lives here so the desktop
+    // redesign never replaces the mobile shell.
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+    const QUrl url(QStringLiteral("qrc:/GdeiConnect/qml/MainMobile.qml"));
+#else
     const QUrl url(QStringLiteral("qrc:/GdeiConnect/qml/Main.qml"));
+#endif
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, []() { gcStage(QStringLiteral("!!! objectCreationFailed")); QGuiApplication::exit(-1); });
     gcStage(QStringLiteral("loading ") + url.toString());
