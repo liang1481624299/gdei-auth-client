@@ -65,6 +65,25 @@ jobs:
       - name: Build
         run: cmake --build build --config Release
 
+      # windows-x64：除编译产物外，再用 packaging/windows/deploy.ps1 走 windeployqt
+      # 打出一个自包含的绿色目录 + zip（和 release.yml 同一套脚本），作为 CI 产物上传。
+      # windows-x64 only: stage a self-contained folder + zip via windeployqt (same
+      # packaging script as release.yml) and upload it as a CI artifact.
+      - name: Stage Windows package
+        if: matrix.target == 'windows-x64'
+        shell: pwsh
+        run: pwsh -File packaging/windows/deploy.ps1 -BuildDir build -DistDir artifacts/windows -QmlDir qml
+
+      - name: Upload Windows package
+        if: matrix.target == 'windows-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdei-auth-client-windows-x64-package
+          path: |
+            artifacts/windows/gdei-auth-client-windows-x64.zip
+            artifacts/windows/gdei-auth-client/**
+          retention-days: 14
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
