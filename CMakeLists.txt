@@ -75,6 +75,8 @@ set(APP_SOURCES
     src/core/PortalClient.cpp
     src/core/DevicePortalClient.cpp
     src/core/AccountPortalClient.cpp
+    src/core/CasRsa.cpp
+    src/core/CasClient.cpp
     src/core/OcrBridge.cpp
     src/core/NicSelector.cpp
     src/platform/RouteBinder.cpp
@@ -119,6 +121,8 @@ set(APP_HEADERS
     src/core/PortalClient.hpp
     src/core/DevicePortalClient.hpp
     src/core/AccountPortalClient.hpp
+    src/core/CasRsa.hpp
+    src/core/CasClient.hpp
     src/core/OcrBridge.hpp
     src/core/NicSelector.hpp
     src/platform/RouteBinder.hpp
@@ -230,6 +234,80 @@ qt_add_qml_module(gdei-auth-client
         qml/components/ToastHost.qml
         qml/components/EventListItem.qml
         qml/components/UnreadBadge.qml
+        qml/MainMobile.qml
+        qml/desktop/components/ActivityRow.qml
+        qml/desktop/components/AppCheck.qml
+        qml/desktop/components/AppConfirm.qml
+        qml/desktop/components/AppInput.qml
+        qml/desktop/components/AppSelect.qml
+        qml/desktop/components/AppSidebar.qml
+        qml/desktop/components/AppStatusbar.qml
+        qml/desktop/components/AppTopbar.qml
+        qml/desktop/components/Badge.qml
+        qml/desktop/components/Btn.qml
+        qml/desktop/components/Card.qml
+        qml/desktop/components/CommandPalette.qml
+        qml/desktop/components/CommandRow.qml
+        qml/desktop/components/DeviceCard.qml
+        qml/desktop/components/EmptyState.qml
+        qml/desktop/components/FontSetup.qml
+        qml/desktop/components/Icon.qml
+        qml/desktop/components/IconBtn.qml
+        qml/desktop/components/InfoRow.qml
+        qml/desktop/components/NavItem.qml
+        qml/desktop/components/PageHead.qml
+        qml/desktop/components/SectionHead.qml
+        qml/desktop/components/SegmentedTabs.qml
+        qml/desktop/components/SettingRow.qml
+        qml/desktop/components/SettingsCard.qml
+        qml/desktop/components/StatusPill.qml
+        qml/desktop/components/TextLink.qml
+        qml/desktop/components/Toast.qml
+        qml/desktop/components/Toggle.qml
+        qml/desktop/components/Txt.qml
+        qml/desktop/screens/AccountPage.qml
+        qml/desktop/screens/AppShell.qml
+        qml/desktop/screens/DeviceDetailPage.qml
+        qml/desktop/screens/DevicesPage.qml
+        qml/desktop/screens/DiagnosticsPage.qml
+        qml/desktop/screens/DiscoverPage.qml
+        qml/desktop/screens/HomePage.qml
+        qml/desktop/screens/LoginPage.qml
+        qml/desktop/screens/LogsPage.qml
+        qml/desktop/screens/SettingsPage.qml
+        qml/desktop/screens/TroubleshootingPage.qml
+        qml/desktop/state/AppState.qml
+        qml/desktop/theme/Theme.qml
+        qml/desktop/theme/qmldir
+        qml/desktop/state/qmldir
+        qml/desktop/icons/activity.svg
+        qml/desktop/icons/bell.svg
+        qml/desktop/icons/check.svg
+        qml/desktop/icons/chevronDown.svg
+        qml/desktop/icons/chevronLeft.svg
+        qml/desktop/icons/chevronRight.svg
+        qml/desktop/icons/clock.svg
+        qml/desktop/icons/download.svg
+        qml/desktop/icons/ethernet.svg
+        qml/desktop/icons/eye.svg
+        qml/desktop/icons/grid.svg
+        qml/desktop/icons/help.svg
+        qml/desktop/icons/info.svg
+        qml/desktop/icons/laptop.svg
+        qml/desktop/icons/lock.svg
+        qml/desktop/icons/phone.svg
+        qml/desktop/icons/power.svg
+        qml/desktop/icons/radar.svg
+        qml/desktop/icons/refresh.svg
+        qml/desktop/icons/search.svg
+        qml/desktop/icons/settings.svg
+        qml/desktop/icons/shield.svg
+        qml/desktop/icons/sun.svg
+        qml/desktop/icons/terminal.svg
+        qml/desktop/icons/user.svg
+        qml/desktop/icons/wifi.svg
+        qml/desktop/icons/wifioff.svg
+        qml/desktop/assets/app.png
     RESOURCES
         qml/icons/person.svg
         qml/icons/lock.svg

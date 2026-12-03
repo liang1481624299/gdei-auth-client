@@ -146,6 +146,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-windows.ps1
 
 脚本会把便携 Python / CMake / Ninja 装到 `%USERPROFILE%\.cache\gdei-toolchain`，用 aqt 拉取 Qt6 + MinGW，编译后自动运行 `windeployqt`。
 
+Windows 构建有两个硬约束，脚本会自己检查并在不满足时直接失败：
+
+- **源码路径必须是纯 ASCII**。Qt 的 `qmlimportscanner` / `moc` / `rcc` 在 Windows 下按 ANSI 代码页解析参数，中文目录（如 `F:\项目\...`）会被解码成乱码，configure 报 `No such file or directory`。请把工程放在 `F:\gdei-auth-client` 这类路径下，或用 `subst` 映射一个盘符。
+- **编译器 CRT 风味必须和 Qt 一致**。Qt 6.8.3 的 `mingw_64` 预编译包是 msvcrt 构建；用 UCRT 版 MinGW 编译会链接失败（`__imp___argc`），即便打垫片接上，启动时也会因跨 CRT 释放堆指针直接 `0xC0000374` 崩溃。脚本会读 `Qt6Core.dll` 的 CRT 风味，优先用 Qt 自带的 `Qt\Tools\mingw*_64`，不匹配就用 aqt 装 `tools_mingw1310`。
+
 ### 手动配置与构建
 
 ```bash

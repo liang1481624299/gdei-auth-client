@@ -23,6 +23,7 @@ AuthController::AuthController(ConfigStore* config, Logger* logger, I18n* i18n,
                 emit loginFinished(ok, message);
             });
     connect(m_keep, &KeepAlive::runningChanged, this, &AuthController::keepAliveRunningChanged);
+    connect(m_portal, &PortalClient::probeFinished, this, &AuthController::probeFinished);
     if (m_i18n) {
         connect(m_i18n, &I18n::langChanged, this, &AuthController::lastMessageChanged);
     }

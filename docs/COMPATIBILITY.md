@@ -30,6 +30,7 @@
 ### Windows
 
 - 工具链：MSVC 2022+ 或对应 MinGW，C++20 支持。
+- 用 MinGW 时必须与 Qt 预编译包同 CRT 风味（Qt 6.8.3 `mingw_64` 为 msvcrt，对应 Qt 自带 `Tools\mingw1310_64`）；混用 UCRT 版会在启动时 `0xC0000374` 崩溃。源码路径需为纯 ASCII，否则 Qt 的 `qmlimportscanner` 等工具解析中文路径失败。
 - x64（x86_64）为常规构建目标；ARM64 由 `windows-11-arm` 托管 runner 实验性构建。Qt6 官方不提供 Windows 32 位（x86）预编译库，该架构不可行。
 - 后台能力：Windows 系统托盘支持最小化、显示主窗口、上线、下线与退出；保活沿用现有控制器。
 - 安装包：目标 CPack NSIS；当前 Runner 产出 windeployqt 收集后的 zip。

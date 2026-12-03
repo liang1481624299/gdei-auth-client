@@ -350,10 +350,12 @@ void AccountPortalClient::clearSession() {
     m_viewState.clear();
     m_captchaPath.clear();
     // 更换全新 Jar 丢弃旧会话 Cookie / Swap in a fresh jar to drop old cookies.
-    SessionCookieJar* oldJar = m_jar;
+    // 注意：setCookieJar 会接管并删除旧 Jar（QNAM 拥有它）；此前这里又对旧指针
+    // 调 deleteLater()，属于 use-after-free，会偶发堆损坏崩溃。
+    // setCookieJar() already deletes the previous jar; touching it afterwards was
+    // a use-after-free and an intermittent heap-corruption crash.
     m_jar = new SessionCookieJar(this);
     m_nam->setCookieJar(m_jar);
-    if (oldJar) oldJar->deleteLater();
     setMessage(QString());
 }
 

@@ -49,6 +49,9 @@ signals:
     void keepAliveRunningChanged();
     void lastMessageChanged();
     void loginFinished(bool ok, QString message);
+    // 单次只读探测结果（不上线），供上层决定是否需要恢复连接。
+    // Per-probe result (read-only, no login) so callers can decide whether recovery is needed.
+    void probeFinished(bool online, QString reason);
 
 private:
     ConfigStore* m_cfg;

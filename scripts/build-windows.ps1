@@ -31,6 +31,16 @@ $dl = Join-Path $Toolchain "dl"
 New-Item -ItemType Directory -Force $dl | Out-Null
 
 function Die($m) { Write-Error $m; exit 1 }
+
+# ---------- 0. 源码路径必须是纯 ASCII ----------
+# Qt 的 qmlimportscanner / moc / rcc 在 Windows 下按 ANSI 代码页解析参数，
+# 中文目录（如 F:\项目\...）会被解码成乱码，configure 直接报 No such file or directory。
+# Qt's qmlimportscanner/moc/rcc decode arguments with the ANSI code page on Windows, so a
+# non-ASCII source path arrives garbled and configure fails with 'No such file or directory'.
+if ($SRC -match '[^\x00-\x7F]') {
+    $msg = "源码路径含非 ASCII 字符，Qt 工具链无法处理: $SRC`n请把工程放到纯 ASCII 路径（例如 F:\gdei-auth-client）再构建。`nMove the project to an ASCII-only path and rebuild."
+    Die $msg
+}
 function Run($cmd, $cmdArgs) {
     Write-Host ">> $cmd $($cmdArgs -join ' ')"
     & $cmd @cmdArgs
@@ -147,46 +157,75 @@ if (-not (Test-Path $core5CompatConfig)) {
 if (-not (Test-Path $core5CompatConfig)) { Die "Qt6Core5Compat 未安装，无法提供 GBK 编码支持" }
 Write-Host "Qt 套件根: $qt"
 
-# ---------- 3b. 探测已有 MinGW 编译器；没有则用 MSYS2 (tuna 镜像) 安装 ----------
+# ---------- 3b. 选择 CRT 风味与 Qt 一致的 MinGW 编译器 ----------
+# Qt 6.8.3 的 mingw_64 预编译包是 msvcrt 构建。若拿 UCRT 版 g++ 编译，链接期会缺
+# libQt6EntryPoint.a 引用的 __imp___argc；即便打垫片接上，启动时也会因跨 CRT 释放堆
+# 指针直接 0xC0000374 崩溃。所以先读 Qt6Core.dll 的 CRT 风味，再挑同风味的 g++。
+# Qt 6.8.3 mingw_64 is msvcrt-based; building it with a UCRT g++ fails to link
+# (__imp___argc) and, even with a shim, aborts at startup on a cross-CRT free (0xC0000374).
+# Detect the CRT flavour of Qt6Core.dll first, then require a g++ of the same flavour.
+function Get-DllCrtFlavour([string]$dll) {
+    if (-not (Test-Path $dll)) { return "unknown" }
+    $txt = [System.Text.Encoding]::ASCII.GetString([System.IO.File]::ReadAllBytes($dll))
+    if ($txt.Contains("api-ms-win-crt")) { return "ucrt" }
+    if ($txt.Contains("msvcrt.dll")) { return "msvcrt" }
+    return "unknown"
+}
+function Get-GccCrtFlavour([string]$gpp) {
+    if (-not (Test-Path $gpp)) { return "unknown" }
+    # gcc -v 把版本信息写到 stderr；$ErrorActionPreference=Stop 下 2>&1 会把它当成
+    # NativeCommandError 抛出，所以这里临时放宽，读完立刻还原。
+    # gcc -v prints to stderr, which trips NativeCommandError under Stop; relax locally.
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try { $v = (& $gpp -v 2>&1 | Out-String) } finally { $ErrorActionPreference = $prev }
+    if ($v -match "-msvcrt-") { return "msvcrt" }
+    if ($v -match "-ucrt-") { return "ucrt" }
+    return "unknown"
+}
+
+$qtCrt = Get-DllCrtFlavour (Join-Path $qt "bin\Qt6Core.dll")
+Write-Host "Qt CRT 风味 / Qt CRT flavour: $qtCrt"
+
 function Find-Gpp {
-    $cands = @(
-        (Join-Path $Toolchain "msys64\mingw64\bin\g++.exe"),
-        (Join-Path $Toolchain "Qt\Tools")
-    )
-    foreach ($c in $cands) {
-        if (Test-Path $c) {
-            if ($c -like "*g++.exe") { return (Get-Item $c).DirectoryName }
-            $g = Get-ChildItem $c -Recurse -Filter "g++.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($g) { return $g.DirectoryName }
+    param([string]$WantCrt)
+    # 候选顺序：Qt 自带 Tools\mingw*_64（与 Qt 同源）→ 工具链缓存 MSYS2 → PATH 上的 g++。
+    # Order: Qt-shipped Tools\mingw*_64 (same vendor as Qt) → cached MSYS2 → g++ on PATH.
+    $cands = @()
+    $qtTools = Join-Path (Split-Path -Parent (Split-Path -Parent $qt)) "Tools"
+    if (Test-Path $qtTools) {
+        foreach ($d in Get-ChildItem $qtTools -Directory -Filter "mingw*_64" -ErrorAction SilentlyContinue) {
+            $cands += (Join-Path $d.FullName "bin\g++.exe")
         }
     }
-    $cmd = Get-Command g++.exe -ErrorAction SilentlyContinue
-    if ($cmd) { return (Split-Path $cmd.Source) }
+    $cands += (Join-Path $Toolchain "msys64\mingw64\bin\g++.exe")
+    $pathGpp = Get-Command g++.exe -ErrorAction SilentlyContinue
+    if ($pathGpp) { $cands += $pathGpp.Source }
+
+    foreach ($c in $cands) {
+        if (-not (Test-Path $c)) { continue }
+        $fl = Get-GccCrtFlavour $c
+        if ($WantCrt -ne "unknown" -and $fl -ne "unknown" -and $fl -ne $WantCrt) {
+            Write-Host "跳过 CRT 不匹配的编译器（$fl，Qt 为 $WantCrt）: $c"
+            continue
+        }
+        return (Split-Path $c)
+    }
     return $null
 }
 
-$mingwBin = Find-Gpp
+$mingwBin = Find-Gpp -WantCrt $qtCrt
 if (-not $mingwBin) {
-    Write-Host "未发现 g++.exe，用 MSYS2 (tuna 镜像) 安装 mingw-w64-x86_64-gcc ..."
-    $msys = Join-Path $Toolchain "msys64"
-    if (-not (Test-Path (Join-Path $msys "usr\bin\pacman.exe"))) {
-        $msysTar = Join-Path $dl "msys2-base.tar.xz"
-        Dl "https://mirrors.tuna.tsinghua.edu.cn/msys2/distrib/x86_64/msys2-base-x86_64-latest.tar.xz" $msysTar
-        Write-Host "解压 MSYS2 base (Python tarfile 处理 .tar.xz，Windows tar 缺 xz 过滤)..."
-        & $py -c "import tarfile,sys; tarfile.open(sys.argv[1]).extractall(sys.argv[2])" $msysTar $Toolchain
-    }
-    # pacman 镜像切到 tuna（速度快）
-    Write-Utf8NoBom (Join-Path $msys "etc\pacman.d\mirrorlist.mingw64") 'Server = https://mirrors.tuna.tsinghua.edu.cn/msys2/mingw/x86_64/
-'
-    Write-Utf8NoBom (Join-Path $msys "etc\pacman.d\mirrorlist.msys") 'Server = https://mirrors.tuna.tsinghua.edu.cn/msys2/msys/$arch/
-'
-    $pacman = Join-Path $msys "usr\bin\pacman.exe"
-    Run $pacman @("-Sy", "--noconfirm")
-    Run $pacman @("-S", "--noconfirm", "--needed", "mingw-w64-x86_64-gcc")
-    $mingwBin = Join-Path $msys "mingw64\bin"
+    Write-Host "未找到 CRT 匹配的 g++，用 aqt 安装 Qt 官方 mingw 工具链 (tools_mingw1310) ..."
+    Run $py @("-m", "aqt", "-c", $aqtCfg, "install-tool", "windows", "desktop", "tools_mingw1310", "-O", (Join-Path $Toolchain "Qt"))
+    $mingwBin = Find-Gpp -WantCrt $qtCrt
 }
-if (-not (Test-Path (Join-Path $mingwBin "g++.exe"))) { Die "g++.exe 仍不存在: $mingwBin" }
-Write-Host "MinGW bin: $mingwBin"
+if (-not $mingwBin) { Die "未找到 CRT 与 Qt ($qtCrt) 匹配的 g++，请安装 Qt 官方 MinGW 工具链" }
+$mingwCrt = Get-GccCrtFlavour (Join-Path $mingwBin "g++.exe")
+Write-Host "MinGW bin: $mingwBin (CRT: $mingwCrt)"
+if ($qtCrt -ne "unknown" -and $mingwCrt -ne "unknown" -and $mingwCrt -ne $qtCrt) {
+    Die "编译器 CRT ($mingwCrt) 与 Qt ($qtCrt) 不一致，产出的 exe 会在启动时崩溃"
+}
 
 # ---------- 4. 配置环境并编译 ----------
 $env:PATH = "$cmakeDir;$ninjaDir;$mingwBin;$qt\bin;$env:PATH"

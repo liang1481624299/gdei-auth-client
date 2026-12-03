@@ -25,6 +25,7 @@ class CertificateStore;
 class LanDiscoveryController;
 class DeviceMergeController;
 class OcrBridge;
+class CasClient;
 
 class AppController : public QObject {
     Q_OBJECT
@@ -48,6 +49,9 @@ class AppController : public QObject {
     // 「设备」页读这个模型：门户设备 + 内网发现 + 本地台账的合并结果。
     // The Devices tab reads this merged model (portal + LAN + ledger).
     Q_PROPERTY(QObject* deviceMerge READ deviceMerge CONSTANT)
+    // 统一身份认证（CAS）：登录后提供真实姓名 / 学号。
+    // Unified identity (CAS): supplies the real name / student id after sign-in.
+    Q_PROPERTY(QObject* cas READ cas CONSTANT)
 
 public:
     AppController(ConfigStore* config, Logger* logger, I18n* i18n,
@@ -58,6 +62,7 @@ public:
                   DeviceController* portalDevices, AccountController* account,
                   CertificateStore* certificates, LanDiscoveryController* lanDiscovery,
                   DeviceMergeController* deviceMerge, OcrBridge* ocr,
+                  CasClient* cas,
                   QObject* parent = nullptr);
 
     QObject* config() const;
@@ -76,6 +81,7 @@ public:
     QObject* lanDiscovery() const;
     QObject* ocr() const;
     QObject* deviceMerge() const;
+    QObject* cas() const;
 
     // ── 设置门面 / Settings facade ──
     // QML 只调用门面方法；校验、内存状态与持久化统一在 C++ 完成。
@@ -112,6 +118,7 @@ private:
     LanDiscoveryController* m_lanDiscovery;
     DeviceMergeController* m_deviceMerge;
     OcrBridge* m_ocr;
+    CasClient* m_cas;
 };
 
 } // namespace gdei

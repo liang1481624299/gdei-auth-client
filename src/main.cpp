@@ -39,6 +39,7 @@
 #include "app/NetworkInfoController.hpp"
 #include "app/DiagnosticsController.hpp"
 #include "app/SessionController.hpp"
+#include "core/CasClient.hpp"
 #include "core/CertificateStore.hpp"
 #include "core/ConfigStore.hpp"
 #include "core/LanAssetStore.hpp"
@@ -192,6 +193,9 @@ int main(int argc, char* argv[]) {
     OcrBridge ocrBridge(&config, &logger);
     DeviceController portalDevices(&config, &logger, &i18n, &ocrBridge);
     AccountController account(&config, &logger, &i18n);
+    // 统一身份认证（CAS）：登录后提供真实姓名 / 学号，不参与 captive 入网认证。
+    // Unified identity (CAS): real name / student id; never part of captive auth.
+    CasClient casClient(&config, &logger);
     SessionController session(&auth, &config, &i18n);
     LocalDeviceController localDevices(&config, &auth, &i18n);
     NetworkInfoController network(&config);
@@ -260,7 +264,8 @@ int main(int argc, char* argv[]) {
     AppController controller(&config, &logger, &i18n, &auth, &logs, &session,
                              &localDevices, &network, &diagnostics, &events,
                              &portalDevices, &account,
-                             &certificates, &lanDiscovery, &deviceMerge, &ocrBridge);
+                             &certificates, &lanDiscovery, &deviceMerge, &ocrBridge,
+                             &casClient);
     gcStage(QStringLiteral("controller ready"));
 
     QQmlApplicationEngine engine;
@@ -270,7 +275,15 @@ int main(int argc, char* argv[]) {
     // The entry QML lives in the compiled resource; the path follows the module's
     // resource prefix plus the file's relative position. load(QUrl) is used to stay
     // compatible with Qt 6.4 (Debian bookworm), which lacks loadFromModule (6.5+).
+    // 手机 / 平板走响应式的 MainMobile.qml；桌面走新的固定 1280×800 桌面版 Main.qml。
+    // Mobile platforms load the responsive MainMobile.qml; desktop loads the new
+    // fixed 1280×800 desktop Main.qml. Entry selection lives here so the desktop
+    // redesign never replaces the mobile shell.
+#if defined(Q_OS_ANDROID) || defined(Q_OS_IOS)
+    const QUrl url(QStringLiteral("qrc:/GdeiConnect/qml/MainMobile.qml"));
+#else
     const QUrl url(QStringLiteral("qrc:/GdeiConnect/qml/Main.qml"));
+#endif
     QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
                      &app, []() { gcStage(QStringLiteral("!!! objectCreationFailed")); QGuiApplication::exit(-1); });
     gcStage(QStringLiteral("loading ") + url.toString());
@@ -298,16 +311,17 @@ int main(int argc, char* argv[]) {
     }
 #endif
 
-    // 启动先做一次只读连通探测标定初始在线态（不提交账号口令），避免未开自动登录时
-    // 一打开就停留在默认离线态。探测结果由 onProbeReply 聚合外网可达信号。
-    // Seed the initial state with a read-only reachability probe (no credentials), so the
-    // UI does not start stuck offline when auto-login is disabled.
-    auth.refreshStatus();
-
-    // 自动登录 / Auto login when enabled and credentials are present.
-    if (config.autoLogin() && !config.username().isEmpty() &&
-        !config.password().isEmpty()) {
-        session.loginAutomatically();
+    // 启动标定在线态，并在需要时恢复连接。两种情形分开处理：
+    //  - 已在线：只启动保活，绝不重复上线（重复上线会把正在联网的设备踢下线）；
+    //  - 确认离线：才真正登录，把设备拉回校园网。
+    // Probe first, then decide: an already-online device must never be re-sent an
+    // "online" request, but an offline one should still be recovered.
+    if (config.autoLogin() && !config.username().isEmpty()
+        && !config.password().isEmpty()) {
+        session.ensureConnected();
+    } else {
+        // 未开自动登录：只做只读探测，显示初始在线态。
+        auth.refreshStatus();
     }
 
     // 启动后补一次：在线态可能在上面的 connect 之前就绪。
