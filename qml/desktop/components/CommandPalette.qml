@@ -33,7 +33,7 @@ Popup {
     padding: 0
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
-    Overlay.modal: Rectangle { color: "#470F121C" }
+    Overlay.modal: Rectangle { color: Theme.overlaySoft }
 
     background: Rectangle {
         radius: Theme.radiusLg
@@ -77,7 +77,7 @@ Popup {
                     font.pixelSize: Theme.textMd
                     color: Theme.text
                     selectionColor: Theme.brand
-                    selectedTextColor: Theme.surface
+                    selectedTextColor: Theme.solidFg
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter

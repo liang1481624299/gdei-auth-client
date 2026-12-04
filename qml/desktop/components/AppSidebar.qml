@@ -95,7 +95,7 @@ Item {
             width: parent.width
             height: 36
             radius: Theme.radiusSm
-            color: "#B8FFFFFF"
+            color: Theme.railField
             border.width: 1
             border.color: Theme.line
 

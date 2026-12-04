@@ -26,7 +26,7 @@ Item {
             radius: 9
             y: 3
             x: root.checked ? parent.width - width - 3 : 3
-            color: Theme.surface
+            color: Theme.switchKnob
             border.width: 0
 
             Rectangle {
@@ -34,7 +34,7 @@ Item {
                 radius: parent.radius
                 color: "#00000000"
                 border.width: 1
-                border.color: "#22000000"
+                border.color: Theme.knobBorder
             }
 
             Behavior on x { NumberAnimation { duration: Theme.dur; easing.type: Easing.OutBack } }

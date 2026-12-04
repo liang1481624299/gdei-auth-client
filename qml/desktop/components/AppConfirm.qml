@@ -20,7 +20,7 @@ Dialog {
     padding: 22
     closePolicy: Popup.CloseOnEscape
 
-    Overlay.modal: Rectangle { color: "#520F121C" }
+    Overlay.modal: Rectangle { color: Theme.overlay }
 
     background: Rectangle {
         radius: Theme.radiusLg

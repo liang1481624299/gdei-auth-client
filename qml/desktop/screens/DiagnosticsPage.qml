@@ -234,7 +234,7 @@ AppShell {
                                 height: 110 * modelData / 100
                                 radius: 2
                                 anchors.bottom: parent.bottom
-                                color: index === 28 ? Theme.brand : "#C7D9FB"
+                                color: index === 28 ? Theme.brand : Theme.chartBarIdle
                             }
                         }
                     }

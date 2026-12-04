@@ -255,9 +255,32 @@ AppShell {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     items: ["跟随系统", "浅色", "深色"]
-                    currentIndex: AppState.themeMode === "浅色" ? 1 : (AppState.themeMode === "深色" ? 2 : 0)
+                    currentIndex: Theme.mode
                     onSelected: function (index) {
+                        Theme.previewMode = index
                         AppState.themeMode = index === 1 ? "浅色" : (index === 2 ? "深色" : "跟随系统")
+                        if (Theme.hasBackend)
+                            app.applyTheme(index)
+                    }
+                }
+            }
+
+            SettingRow {
+                width: parent.width
+                title: "暗色配色"
+                detail: "深色模式下使用；五套方案即时生效。"
+                controlWidth: 370
+                visible: Theme.isDark
+
+                SegmentedTabs {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    items: ["A 暖石墨", "B 冷岩灰", "C 纯黑", "D 深海蓝", "E 靛夜"]
+                    currentIndex: Theme.darkScheme
+                    onSelected: function (index) {
+                        Theme.previewScheme = index
+                        if (Theme.hasBackend)
+                            app.applyDarkScheme(index)
                     }
                 }
             }

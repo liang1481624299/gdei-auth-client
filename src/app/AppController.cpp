@@ -69,6 +69,11 @@ void AppController::applyTheme(int mode) {
     m_config->save();
 }
 
+void AppController::applyDarkScheme(int scheme) {
+    m_config->setDarkScheme(scheme);
+    m_config->save();
+}
+
 void AppController::setLoginUsername(const QString& value) { m_config->setUsername(value); }
 void AppController::setLoginPassword(const QString& value) { m_config->setPassword(value); }
 void AppController::setRememberPassword(bool enabled) { m_config->setRememberPassword(enabled); }

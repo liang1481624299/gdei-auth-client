@@ -68,6 +68,7 @@ bool ConfigStore::rememberPassword() const { return m_rememberPassword; }
 bool ConfigStore::autoLogin() const { return m_autoLogin; }
 int ConfigStore::lang() const { return static_cast<int>(m_lang); }
 int ConfigStore::themeMode() const { return m_themeMode; }
+int ConfigStore::darkScheme() const { return m_darkScheme; }
 QString ConfigStore::host() const { return m_host; }
 QString ConfigStore::ip() const { return m_ip; }
 QString ConfigStore::nasip() const { return m_nasip; }
@@ -125,6 +126,13 @@ void ConfigStore::setThemeMode(int v) {
     int c = qBound(0, v, 2);
     if (m_themeMode == c) return;
     m_themeMode = c; emit themeModeChanged();
+}
+void ConfigStore::setDarkScheme(int v) {
+    // 深色配色方案收敛到 0–4（A–E），越界回退方案 A。
+    // Clamp the dark palette scheme to 0–4 (A–E); out-of-range falls back to A.
+    int c = qBound(0, v, 4);
+    if (m_darkScheme == c) return;
+    m_darkScheme = c; emit darkSchemeChanged();
 }
 QString ConfigStore::normalizeHost(const QString& v) {
     return gdei::normalizeHost(v);
@@ -241,6 +249,7 @@ void ConfigStore::load() {
                  ? static_cast<Lang>(langRaw)
                  : Lang::ZhCN;
     m_themeMode   = qBound(0, s.value("theme_mode", 0).toInt(), 2);
+    m_darkScheme  = qBound(0, s.value("dark_scheme", 0).toInt(), 4);
     m_host = normalizeHost(s.value("host", constants::DEFAULT_HOST).toString());
     if (m_host.isEmpty()) m_host = constants::DEFAULT_HOST;  // 旧版本/手改坏的 host 回退默认域
     m_ip   = s.value("ip", constants::DEFAULT_IP).toString();
@@ -277,7 +286,8 @@ void ConfigStore::load() {
 
     emit usernameChanged(); emit passwordChanged();
     emit rememberPasswordChanged(); emit autoLoginChanged();
-    emit langChanged(); emit themeModeChanged(); emit hostChanged(); emit ipChanged(); emit nasipChanged();
+    emit langChanged(); emit themeModeChanged(); emit darkSchemeChanged();
+    emit hostChanged(); emit ipChanged(); emit nasipChanged();
     emit allowInsecureSslChanged();
     emit keepaliveMinSecChanged(); emit keepaliveMaxSecChanged(); emit offlineFailThresholdChanged();
     emit connectTimeoutMsChanged(); emit probeTimeoutMsChanged();
@@ -292,6 +302,7 @@ bool ConfigStore::save() {
     s.setValue("auto_login", m_autoLogin);
     s.setValue("lang", static_cast<int>(m_lang));
     s.setValue("theme_mode", m_themeMode);
+    s.setValue("dark_scheme", m_darkScheme);
     s.setValue("host", m_host);
     s.setValue("ip", m_ip);
     s.setValue("nasip", m_nasip);
@@ -328,6 +339,7 @@ bool ConfigStore::resetToDefaults() {
     m_autoLogin = false;
     m_lang = Lang::ZhCN;
     m_themeMode = 0;
+    m_darkScheme = 0;
     m_host = constants::DEFAULT_HOST;
     m_ip = constants::DEFAULT_IP;
     m_nasip = constants::DEFAULT_NASIP;
@@ -350,7 +362,7 @@ bool ConfigStore::resetToDefaults() {
     static const QStringList ownedKeys = {
         QStringLiteral("username"),          QStringLiteral("remember_password"),
         QStringLiteral("auto_login"),        QStringLiteral("lang"),
-        QStringLiteral("theme_mode"),
+        QStringLiteral("theme_mode"),        QStringLiteral("dark_scheme"),
         QStringLiteral("host"),              QStringLiteral("ip"),
         QStringLiteral("nasip"),             QStringLiteral("allow_insecure_ssl"),
         QStringLiteral("keepalive_min_sec"), QStringLiteral("keepalive_max_sec"),
@@ -369,7 +381,8 @@ bool ConfigStore::resetToDefaults() {
 
     emit usernameChanged(); emit passwordChanged();
     emit rememberPasswordChanged(); emit autoLoginChanged();
-    emit langChanged(); emit themeModeChanged(); emit hostChanged(); emit ipChanged(); emit nasipChanged();
+    emit langChanged(); emit themeModeChanged(); emit darkSchemeChanged();
+    emit hostChanged(); emit ipChanged(); emit nasipChanged();
     emit allowInsecureSslChanged();
     emit keepaliveMinSecChanged(); emit keepaliveMaxSecChanged(); emit offlineFailThresholdChanged();
     emit connectTimeoutMsChanged(); emit probeTimeoutMsChanged();

@@ -224,7 +224,7 @@ AppShell {
                 radius: Theme.radius
                 color: Theme.successSoft
                 border.width: 1
-                border.color: "#D6EBDE"
+                border.color: Theme.successBorder
 
                 Row {
                     x: 18
