@@ -19,6 +19,12 @@ CMAKE_ARGS=(-S "$SRC" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release
 if [ -n "${QTDIR:-}" ]; then
   CMAKE_ARGS+=(-DCMAKE_PREFIX_PATH="$QTDIR")
 fi
+# 额外 CMake 参数（空格分隔），供 CI 指定 -DCMAKE_OSX_ARCHITECTURES=arm64。
+# Extra CMake args (space-separated); CI uses it to pass -DCMAKE_OSX_ARCHITECTURES=arm64.
+if [ -n "${GDEI_CMAKE_ARGS:-}" ]; then
+  read -r -a _extra_args <<< "$GDEI_CMAKE_ARGS"
+  CMAKE_ARGS+=("${_extra_args[@]}")
+fi
 
 if [ "${GDEI_SKIP_OCR_RUNTIME:-0}" != "1" ]; then
   echo "==> 准备 OCR 运行时 Provision OCR runtime"
@@ -40,7 +46,16 @@ echo "==> 部署 (macdeployqt 等效步骤由 CMake 自动完成)"
 # install_name_tool, which leaves Homebrew paths and invalid signatures behind.
 STAGE="$(mktemp -d "${TMPDIR:-/tmp}/gdei-auth-client-install.XXXXXX")"
 trap 'rm -rf "$STAGE"' EXIT
-rm -rf "$PREFIX"
+# Finder/Spotlight 可能在删除期间重建 .DS_Store，导致 rm -rf 报 "Directory not empty"。
+# Finder/Spotlight can recreate .DS_Store mid-delete, making rm -rf fail spuriously.
+for _attempt in 1 2 3; do
+  rm -rf "$PREFIX" 2>/dev/null && break
+  sleep 1
+done
+if [ -d "$PREFIX" ]; then
+  echo "ERROR: failed to clear $PREFIX" >&2
+  exit 1
+fi
 cmake --install "$BUILD" --prefix "$STAGE"
 
 STAGED_APP="$(find "$STAGE" -maxdepth 2 -name 'gdei-auth-client.app' -print -quit)"

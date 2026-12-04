@@ -135,6 +135,7 @@ gdei-auth-client/
 |---|---|---|
 | Windows | `scripts/build-windows.ps1` | `artifacts/windows/gdei-auth-client/`（自包含目录）+ `.zip` |
 | macOS | `scripts/build-macos.sh` | `artifacts/macos/gdei-auth-client-macos.dmg` |
+| macOS（Apple Silicon） | `.github/workflows/macos-arm64.yml` | `gdei-auth-client-macos-arm64.dmg` + `.sha256`（arm64 主程序与内置 OCR 运行时） |
 | Linux（Debian / Arch） | `scripts/build-linux.sh` | `artifacts/arch/gdei-auth-client-linux-x64/` + `.tar.gz`（目标机无需装 Qt） |
 | Android | `scripts/build-android.ps1` | 本地出单 ABI debug APK；CI / Release 出双 ABI 合并包，按签名状态命名 signed / unsigned。需 Qt for Android + SDK/NDK + JDK17 |
 
