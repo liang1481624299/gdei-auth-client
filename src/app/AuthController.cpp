@@ -38,11 +38,11 @@ AuthController::AuthController(ConfigStore* config, Logger* logger, I18n* i18n,
             });
     connect(m_keep, &KeepAlive::runningChanged, this, &AuthController::keepAliveRunningChanged);
     connect(m_portal, &PortalClient::probeFinished, this,
-            [this](bool online, const QString& reason) {
+            [this](bool online, qint64 rttMs, const QString& reason) {
                 ++m_probeCount;
                 if (!online) ++m_probeFailureCount;
                 emit probeStatsChanged();
-                emit probeFinished(online, reason);
+                emit probeFinished(online, rttMs, reason);
             });
     connect(m_portal, &PortalClient::probeLatencyMeasured, this, [this](int ms) {
         if (m_latencyMs == ms) return;
