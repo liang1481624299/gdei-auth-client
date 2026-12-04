@@ -25,6 +25,14 @@ class ConfigStore : public QObject {
     // 外观主题：0 跟随系统 / 1 浅色 / 2 深色。
     // Appearance theme: 0 follow system, 1 light, 2 dark.
     Q_PROPERTY(int themeMode READ themeMode WRITE setThemeMode NOTIFY themeModeChanged)
+    // 深色配色方案：0=A 暖石墨 / 1=B 冷岩灰 / 2=C OLED 纯黑 / 3=D 深海蓝 / 4=E 靛夜。
+    // Dark palette scheme: 0=A warm graphite, 1=B cool slate, 2=C OLED black,
+    // 3=D deep sea, 4=E indigo night.
+    Q_PROPERTY(int darkScheme READ darkScheme WRITE setDarkScheme NOTIFY darkSchemeChanged)
+    // 日间配色方案：0=A 云白 / 1=B 暖砂 / 2=C 冷灰 / 3=D 青瓷 / 4=E 藕粉。
+    // Light palette scheme: 0=cloud white, 1=warm sand, 2=cool gray,
+    // 3=celadon, 4=lotus.
+    Q_PROPERTY(int lightScheme READ lightScheme WRITE setLightScheme NOTIFY lightSchemeChanged)
     Q_PROPERTY(QString host READ host WRITE setHost NOTIFY hostChanged)
     Q_PROPERTY(QString ip READ ip WRITE setIp NOTIFY ipChanged)
     Q_PROPERTY(QString nasip READ nasip WRITE setNasip NOTIFY nasipChanged)
@@ -54,6 +62,8 @@ public:
     bool autoLogin() const;
     int lang() const;
     int themeMode() const;
+    int darkScheme() const;
+    int lightScheme() const;
     QString host() const;
     QString ip() const;
     QString nasip() const;
@@ -76,6 +86,8 @@ public:
     void setAutoLogin(bool v);
     void setLang(int v);
     void setThemeMode(int v);
+    void setDarkScheme(int v);
+    void setLightScheme(int v);
     void setHost(const QString& v);
     // 从整串 URL / 主机名提取纯主机名（域名或 IPv4），剥离 scheme、路径、查询与端口；
     // 非法返回空串。供本地档案层与 UI 复用。
@@ -122,6 +134,8 @@ signals:
     void autoLoginChanged();
     void langChanged();
     void themeModeChanged();
+    void darkSchemeChanged();
+    void lightSchemeChanged();
     void hostChanged();
     void ipChanged();
     void nasipChanged();
@@ -146,6 +160,8 @@ private:
     bool m_allowInsecureSsl = false;
     Lang m_lang = Lang::ZhCN;
     int m_themeMode = 0;   // 0 system / 1 light / 2 dark
+    int m_darkScheme = 0;  // 0 A / 1 B / 2 C / 3 D / 4 E
+    int m_lightScheme = 0; // 0 A / 1 B / 2 C / 3 D / 4 E
     QString m_host;
     QString m_ip;
     QString m_nasip;

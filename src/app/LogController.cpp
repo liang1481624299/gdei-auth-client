@@ -15,4 +15,8 @@ QString LogController::exportLog(const QString& dirPath) {
     return m_log->exportLog(dirPath);
 }
 
+void LogController::clear() {
+    m_log->clear();
+}
+
 } // namespace gdei

@@ -22,6 +22,14 @@ class AuthController : public QObject {
     Q_PROPERTY(bool online READ online NOTIFY onlineChanged)
     Q_PROPERTY(bool keepAliveRunning READ keepAliveRunning NOTIFY keepAliveRunningChanged)
     Q_PROPERTY(QString lastMessage READ lastMessage NOTIFY lastMessageChanged)
+    // 本次在线会话的起始时间（epoch ms）；未在线为 0。
+    // Start of the current online session (epoch ms); zero while offline.
+    Q_PROPERTY(qint64 onlineSinceMs READ onlineSinceMs NOTIFY onlineSinceChanged)
+    // 最近一次在线探测的真实耗时；尚未探测过为 0。
+    // Real end-to-end latency of the latest probe; zero until the first probe.
+    Q_PROPERTY(int latencyMs READ latencyMs NOTIFY latencyChanged)
+    Q_PROPERTY(int probeCount READ probeCount NOTIFY probeStatsChanged)
+    Q_PROPERTY(int probeFailureCount READ probeFailureCount NOTIFY probeStatsChanged)
 
 public:
     AuthController(ConfigStore* config, Logger* logger, I18n* i18n,
@@ -31,6 +39,10 @@ public:
     bool online() const;
     bool keepAliveRunning() const;
     QString lastMessage() const;
+    qint64 onlineSinceMs() const { return m_onlineSinceMs; }
+    int latencyMs() const { return m_latencyMs; }
+    int probeCount() const { return m_probeCount; }
+    int probeFailureCount() const { return m_probeFailureCount; }
 
     Q_INVOKABLE void login();
     Q_INVOKABLE void logout();
@@ -46,12 +58,15 @@ public:
 signals:
     void stateChanged();
     void onlineChanged();
+    void onlineSinceChanged();
+    void latencyChanged();
+    void probeStatsChanged();
     void keepAliveRunningChanged();
     void lastMessageChanged();
     void loginFinished(bool ok, QString message);
     // 单次只读探测结果（不上线），供上层决定是否需要恢复连接。
     // Per-probe result (read-only, no login) so callers can decide whether recovery is needed.
-    void probeFinished(bool online, QString reason);
+    void probeFinished(bool online, qint64 rttMs, QString reason);
 
 private:
     ConfigStore* m_cfg;
@@ -60,6 +75,10 @@ private:
     PortalClient* m_portal;
     KeepAlive* m_keep;
     QString m_lastMessage;
+    qint64 m_onlineSinceMs = 0;
+    int m_latencyMs = 0;
+    int m_probeCount = 0;
+    int m_probeFailureCount = 0;
 
     void setMessage(const QString& message);
 };

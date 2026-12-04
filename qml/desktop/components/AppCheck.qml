@@ -33,7 +33,7 @@ CheckBox {
             anchors.centerIn: parent
             name: "check"
             iconSize: 14
-            tint: Theme.surface
+            tint: Theme.solidFg
             visible: root.checked
         }
     }

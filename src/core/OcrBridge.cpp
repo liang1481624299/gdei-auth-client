@@ -213,6 +213,20 @@ QString OcrBridge::pythonExecutable() const {
 #else
     const QString exe = QStringLiteral("python3");
 #endif
+#ifdef Q_OS_MACOS
+    // macOS .app：独立 Python 运行时装在 Contents/Resources/python。
+    // macOS bundle: the standalone runtime lives in Contents/Resources/python.
+    const QStringList bundledCandidates = {
+        QCoreApplication::applicationDirPath()
+            + QStringLiteral("/../Resources/python/bin/") + exe,
+        QCoreApplication::applicationDirPath()
+            + QStringLiteral("/../Frameworks/python/bin/") + exe,
+    };
+    for (const QString& candidate : bundledCandidates) {
+        if (QFileInfo::exists(candidate))
+            return candidate;
+    }
+#endif
     const QString packaged = QCoreApplication::applicationDirPath()
                              + QStringLiteral("/python/") + exe;
     if (QFileInfo::exists(packaged))

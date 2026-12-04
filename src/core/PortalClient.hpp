@@ -9,6 +9,7 @@
 
 #include <QObject>
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QList>
 #include <QString>
 #include <QSslCertificate>
@@ -50,9 +51,14 @@ signals:
     void onlineChanged(bool online);
     void loginFinished(bool ok, QString message);
     void portalError(QString message);
-    // 每次探测（无论在线态是否翻转）的结果，供保活状态机累计连续失败次数。
-    // Per-probe result (regardless of state flip) for the keep-alive failure counter.
-    void probeFinished(bool online, QString reason);
+    // 每次探测（无论在线态是否翻转）的结果，供保活状态机累计连续失败次数，
+    // 同时携带单次 RTT（毫秒；请求未能发出或失败时为 0/实际耗时）供评分采样。
+    // Per-probe result (regardless of state flip) for the keep-alive failure counter,
+    // carrying the single-probe RTT in ms (0 when the request never left) for scoring.
+    void probeFinished(bool online, qint64 rttMs, QString reason);
+    // 最近一次探测的端到端耗时（毫秒），供首页展示真实延迟。
+    // End-to-end latency of the latest probe, for the dashboard's real RTT.
+    void probeLatencyMeasured(int ms);
     // 结构化安全事件：因配置放行了证书错误（供事件总线使用）。
     // Structured security signal for the configured SSL bypass.
     void insecureSslSkipped(QString host);
@@ -82,6 +88,9 @@ private:
     QString m_csrf;
     bool m_busy = false;
     bool m_probeBusy = false;
+    // 单次外网探测的 RTT 计时；同一时刻只允许一个探测在途（m_probeBusy 去重）。
+    // RTT timer for the single in-flight external probe (deduped by m_probeBusy).
+    QElapsedTimer m_probeTimer;
     // 最近一次外网探测结果与时间戳，供空响应分支做新鲜旁证。
     // Last external probe result and timestamp, used as a fresh hint for empty-body replies.
     bool m_lastProbeOnline = false;

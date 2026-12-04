@@ -166,6 +166,17 @@ QVariantMap LanAssetStore::find(const QString& mac) const {
     return map;
 }
 
+bool LanAssetStore::remove(const QString& mac) {
+    const QString key = normalizeMac(mac);
+    if (key.isEmpty() || !m_assets.contains(key))
+        return false;
+    m_assets.remove(key);
+    m_dirty = true;
+    emit changed();
+    save();
+    return true;
+}
+
 bool LanAssetStore::save() {
     QSettings s(constants::ORG_NAME, constants::APP_NAME);
     // 整组重写，避免淘汰后残留孤儿键 / Rewrite the whole group so evicted keys vanish.

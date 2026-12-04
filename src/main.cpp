@@ -37,11 +37,13 @@
 #include "app/LocalDeviceController.hpp"
 #include "app/LogController.hpp"
 #include "app/NetworkInfoController.hpp"
+#include "app/NetworkScoreController.hpp"
 #include "app/DiagnosticsController.hpp"
 #include "app/SessionController.hpp"
 #include "core/CasClient.hpp"
 #include "core/CertificateStore.hpp"
 #include "core/ConfigStore.hpp"
+#include "core/Constants.hpp"
 #include "core/LanAssetStore.hpp"
 #include "core/PortalClient.hpp"
 #include "core/I18n.hpp"
@@ -131,6 +133,7 @@ int main(int argc, char* argv[]) {
     gcStage(QStringLiteral("app created"));
     app.setApplicationName(QStringLiteral("gdei-connect"));
     app.setOrganizationName(QStringLiteral("GDEI"));
+    app.setApplicationVersion(gdei::constants::APP_VERSION);
     app.setWindowIcon(QIcon(QStringLiteral(":/GdeiConnect/qml/icons/app.png")));
 
     // 先注册内置字体，再设置全局字体与回退链；必须在 QML 加载前完成。
@@ -200,6 +203,9 @@ int main(int argc, char* argv[]) {
     LocalDeviceController localDevices(&config, &auth, &i18n);
     NetworkInfoController network(&config);
     DiagnosticsController diagnostics(&config);
+    // 今日网络评分：从保活探测的 RTT / 成败采样聚合，当日聚合走 QSettings。
+    // Today's network score: aggregates keep-alive probe RTT/outcome, persisted daily.
+    NetworkScoreController networkScore(&auth);
     // 用户导入的 CA 信任锚：只追加信任，不放宽证书校验。
     CertificateStore certificates;
     if (auth.portal()) {
@@ -254,18 +260,35 @@ int main(int argc, char* argv[]) {
         // or a tunnel-only adapter set keeps the engine stopped.
         if (!network.hasEligibleLanNic())
             return;
-        if (auth.online() || session.loggedIn())
+        // 统一身份认证成功也代表用户已登录：即使 captive 在线态尚未刷新，
+        // 也应按“上线后自动开始发现”启动内网发现。
+        if (auth.online() || session.loggedIn() || casClient.authenticated())
             lanDiscovery.start();
     };
     QObject::connect(&auth, &AuthController::onlineChanged, &lanDiscovery, startIfWanted);
     QObject::connect(&session, &SessionController::loggedInChanged, &lanDiscovery, startIfWanted);
     QObject::connect(&network, &NetworkInfoController::campusChanged, &lanDiscovery, startIfWanted);
+    QObject::connect(&casClient, &CasClient::authenticatedChanged,
+                     &lanDiscovery, startIfWanted);
+
+    // 登录后拉取门户在线设备，首页与侧栏计数才能反映真实数据。
+    // Load portal devices after sign-in so the dashboard and sidebar show real counts.
+    auto loadPortalDevices = [&] {
+        if (!session.loggedIn())
+            return;
+        if (portalDevices.authenticated())
+            portalDevices.refreshDevices();
+        else
+            portalDevices.startSilentLogin();
+    };
+    QObject::connect(&session, &SessionController::loggedInChanged,
+                     &portalDevices, loadPortalDevices);
 
     AppController controller(&config, &logger, &i18n, &auth, &logs, &session,
                              &localDevices, &network, &diagnostics, &events,
                              &portalDevices, &account,
                              &certificates, &lanDiscovery, &deviceMerge, &ocrBridge,
-                             &casClient);
+                             &casClient, &networkScore);
     gcStage(QStringLiteral("controller ready"));
 
     QQmlApplicationEngine engine;

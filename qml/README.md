@@ -11,7 +11,7 @@ qml/
 ├── MainMobile.qml            原移动端主框架（保留）
 ├── desktop/
 │   ├── theme/Theme.qml       设计令牌（颜色 / 字号 / 圆角 / 尺寸），singleton
-│   ├── state/AppState.qml    模拟数据与可变状态，singleton
+│   ├── state/AppState.qml    跨页面导航选择状态，singleton
 │   ├── components/           共用控件（侧栏、顶栏、状态栏、按钮、卡片…）
 │   ├── screens/              十个页面 + AppShell 外壳
 │   ├── icons/                桌面版图标 SVG
@@ -76,9 +76,9 @@ function devShow(screen, state)
 
 ## 数据接入
 
-目前所有模拟数据集中在 `state/AppState.qml`，页面只读这些属性。
-接真实数据时，把 `AppState` 的对应属性改为由 C++ 控制器注入即可，
-页面代码不需要改动。
+桌面版页面通过 `app`（`AppController`）读取真实控制器数据：认证、设备合并、
+内网发现、日志、网络信息与诊断结果均来自 C++。`state/AppState.qml` 只保留
+「从列表点开设备详情」时页面之间传递的 MAC / IP，不再存放业务数据。
 
 ## 字体
 

@@ -26,6 +26,7 @@ class LanDiscoveryController;
 class DeviceMergeController;
 class OcrBridge;
 class CasClient;
+class NetworkScoreController;
 
 class AppController : public QObject {
     Q_OBJECT
@@ -52,6 +53,16 @@ class AppController : public QObject {
     // 统一身份认证（CAS）：登录后提供真实姓名 / 学号。
     // Unified identity (CAS): supplies the real name / student id after sign-in.
     Q_PROPERTY(QObject* cas READ cas CONSTANT)
+    // 运行期版本信息：设置页展示，避免在 QML 中写死版本号。
+    // Runtime version info so the settings page never hard-codes versions.
+    Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
+    Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+    // 当前平台的凭据保护方式，凭据说明文案据此生成。
+    // Platform credential-protection label used by account copy.
+    Q_PROPERTY(QString secretBackend READ secretBackend CONSTANT)
+    // 今日网络评分（方案 A）：由保活探测采样聚合，首页控制台绑定它。
+    // Today's network score (scheme A), aggregated from keep-alive probe samples.
+    Q_PROPERTY(QObject* networkScore READ networkScore CONSTANT)
 
 public:
     AppController(ConfigStore* config, Logger* logger, I18n* i18n,
@@ -62,7 +73,7 @@ public:
                   DeviceController* portalDevices, AccountController* account,
                   CertificateStore* certificates, LanDiscoveryController* lanDiscovery,
                   DeviceMergeController* deviceMerge, OcrBridge* ocr,
-                  CasClient* cas,
+                  CasClient* cas, NetworkScoreController* networkScore,
                   QObject* parent = nullptr);
 
     QObject* config() const;
@@ -82,11 +93,17 @@ public:
     QObject* ocr() const;
     QObject* deviceMerge() const;
     QObject* cas() const;
+    QString appVersion() const;
+    QString qtVersion() const;
+    QString secretBackend() const;
+    QObject* networkScore() const;
 
     // ── 设置门面 / Settings facade ──
     // QML 只调用门面方法；校验、内存状态与持久化统一在 C++ 完成。
     // QML calls these methods only; validation and persistence stay in C++.
     Q_INVOKABLE void applyTheme(int mode);
+    Q_INVOKABLE void applyDarkScheme(int scheme);
+    Q_INVOKABLE void applyLightScheme(int scheme);
     Q_INVOKABLE void setLoginUsername(const QString& value);
     Q_INVOKABLE void setLoginPassword(const QString& value);
     Q_INVOKABLE void setRememberPassword(bool enabled);
@@ -119,6 +136,7 @@ private:
     DeviceMergeController* m_deviceMerge;
     OcrBridge* m_ocr;
     CasClient* m_cas;
+    NetworkScoreController* m_networkScore;
 };
 
 } // namespace gdei

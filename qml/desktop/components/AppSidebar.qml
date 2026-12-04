@@ -95,7 +95,7 @@ Item {
             width: parent.width
             height: 36
             radius: Theme.radiusSm
-            color: "#B8FFFFFF"
+            color: Theme.railField
             border.width: 1
             border.color: Theme.line
 
@@ -158,7 +158,13 @@ Item {
             }
             NavItem {
                 width: parent.width
-                iconName: "laptop"; label: "设备管理"; counter: "8"
+                iconName: "laptop"; label: "设备管理"
+                // 计数来自真实门户在线设备，不再写死演示值。
+                counter: {
+                    if (typeof app === "undefined" || app === null) return ""
+                    var count = app.deviceMerge.onlineDevices.length
+                    return count > 0 ? String(count) : ""
+                }
                 active: root.current === "devices"
                 onActivated: root.go("devices")
             }
@@ -317,7 +323,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             iconName: "settings"
             iconSize: 18
-            onClicked: root.go("account")
+            onClicked: root.go("settings")
         }
     }
 }

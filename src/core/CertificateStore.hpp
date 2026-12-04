@@ -21,6 +21,7 @@ namespace gdei {
 class CertificateStore : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantList certificates READ certificates NOTIFY changed)
+    Q_PROPERTY(QString directory READ directory CONSTANT)
 public:
     explicit CertificateStore(QObject* parent = nullptr);
 

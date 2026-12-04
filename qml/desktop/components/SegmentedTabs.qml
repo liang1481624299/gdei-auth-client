@@ -38,7 +38,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     radius: 5
-                    color: index === root.currentIndex ? Theme.surface : "transparent"
+                    color: index === root.currentIndex ? Theme.segmentSelected : "transparent"
                     border.width: index === root.currentIndex ? 1 : 0
                     border.color: Theme.line
                 }

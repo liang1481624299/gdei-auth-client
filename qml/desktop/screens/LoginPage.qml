@@ -51,7 +51,8 @@ Item {
             return
         }
 
-        // 口令只交给 CasClient 就地加密提交，不落 ConfigStore。
+        // 口令交给 CasClient 提交；CAS 成功后再转存内存，供设备门户登录使用。
+        // 是否落盘仍由“记住密码”开关决定。
         app.cas.login(accountInput.text.trim(), passwordInput.text)
     }
 
@@ -75,6 +76,14 @@ Item {
 
         function onAuthenticatedChanged() {
             if (app.cas.authenticated) {
+                // CAS 与 8080 设备门户是两套独立会话：把本次输入的账号口令
+                // 暂存到 ConfigStore 内存，设备页才能静默登录或回退到验证码登录。
+                var account = accountInput.text.trim()
+                var password = passwordInput.text
+                if (account.length > 0)
+                    app.setLoginUsername(account)
+                if (password.length > 0)
+                    app.setLoginPassword(password)
                 root.errorText = ""
                 passwordInput.text = ""
                 root.loggedIn()
@@ -230,7 +239,8 @@ Item {
             spacing: 10
 
             Txt {
-                text: "GDEI Connect v0.3.3"
+                text: typeof app !== "undefined" && app
+                      ? "GDEI Connect v" + app.appVersion : "GDEI Connect"
                 size: Theme.textXs
                 tone: "muted"
                 anchors.verticalCenter: parent.verticalCenter

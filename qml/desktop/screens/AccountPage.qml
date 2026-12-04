@@ -1,6 +1,5 @@
 import QtQuick
 import "../theme"
-import "../state"
 import "../components"
 
 // AccountPage.qml — 账户与资料 / Account and profile.
@@ -50,8 +49,15 @@ AppShell {
 
         function onAuthenticatedChanged() {
             // 成功后立刻清掉界面上的口令输入。
-            if (app.cas.authenticated)
+            if (app.cas.authenticated) {
+                var account = casAccount.text.trim()
+                var password = casPassword.text
+                if (account.length > 0)
+                    app.setLoginUsername(account)
+                if (password.length > 0)
+                    app.setLoginPassword(password)
                 casPassword.text = ""
+            }
         }
     }
 
@@ -161,8 +167,9 @@ AppShell {
 
                     Btn {
                         width: parent.width
-                        label: "编辑个人资料"
-                        onClicked: toast.flash("个人资料已保存 · 演示原型")
+                        label: root.casLoggedIn ? "刷新身份资料" : "前往登录"
+                        enabled: root.casLoggedIn
+                        onClicked: app.cas.refreshProfile()
                     }
                 }
             }
@@ -200,13 +207,18 @@ AppShell {
                         spacing: 8
 
                         InfoRow { width: parent.width; label: "账号类型"; value: "学校统一身份" }
-                        InfoRow { width: parent.width; label: "门户状态"; value: "在线"; valueColor: Theme.success }
+                        InfoRow {
+                            width: parent.width
+                            label: "门户状态"
+                            value: root.hasBackend && app.auth.online ? "在线" : "离线"
+                            valueColor: root.hasBackend && app.auth.online ? Theme.success : Theme.muted
+                        }
                         InfoRow {
                             width: parent.width
                             label: "应用会话"
                             value: root.loggedIn ? "已登录" : "未登录"
                             valueColor: root.loggedIn ? Theme.success : Theme.muted
-                        }                        InfoRow { width: parent.width; label: "上次登录"; value: "今天 13:42" }
+                        }
                     }
                 }
             }
@@ -224,7 +236,7 @@ AppShell {
                 radius: Theme.radius
                 color: Theme.successSoft
                 border.width: 1
-                border.color: "#D6EBDE"
+                border.color: Theme.successBorder
 
                 Row {
                     x: 18
@@ -239,7 +251,9 @@ AppShell {
 
                         Txt { text: "凭据已加密存储"; size: Theme.textSm; weight: Font.DemiBold }
                         Txt {
-                            text: "密码仅保存在本机，Windows 下使用 DPAPI 保护，不会发送给其他校园网节点。"
+                            text: "密码仅保存在本机（"
+                                  + (root.hasBackend ? app.secretBackend : "平台安全存储")
+                                  + "），不会发送给其他校园网节点。"
                             size: Theme.textXs
                             tone: "muted"
                         }
@@ -281,26 +295,12 @@ AppShell {
                 SettingRow {
                     width: parent.width
                 title: "本机设备名称"
-                    detail: "在内网发现中显示"
-                    AppInput { anchors.fill: parent; text: AppState.deviceName }
-                }
-
-                Item {
-                    width: parent.width
-                    height: 60
-
-                    Row {
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 18
-                        spacing: 8
-
-                        Btn { label: "取消" }
-                        Btn {
-                            label: "保存资料"
-                            variant: "primary"
-                            onClicked: toast.flash("个人资料已保存 · 演示原型")
-                        }
+                    detail: "在内网发现中显示；在上方昵称处修改"
+                    last: true
+                    AppInput {
+                        anchors.fill: parent
+                        text: root.hasBackend ? app.lanDiscovery.nickname : ""
+                        readOnly: true
                     }
                 }
             }
@@ -422,14 +422,9 @@ AppShell {
                     Toggle {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        checked: root.hasBackend ? app.config.rememberPassword
-                                                 : AppState.rememberPassword
-                        onCheckedChanged: {
-                            if (root.hasBackend)
-                                app.setRememberPassword(checked)
-                            else
-                                AppState.rememberPassword = checked
-                        }
+                        checked: root.hasBackend && app.config.rememberPassword
+                        autoToggle: false
+                        onUserClicked: if (root.hasBackend) app.setRememberPassword(!app.config.rememberPassword)
                     }
                 }
 
@@ -441,13 +436,9 @@ AppShell {
                     Toggle {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        checked: root.hasBackend ? app.config.autoLogin : AppState.autoLogin
-                        onCheckedChanged: {
-                            if (root.hasBackend)
-                                app.setAutoLogin(checked)
-                            else
-                                AppState.autoLogin = checked
-                        }
+                        checked: root.hasBackend && app.config.autoLogin
+                        autoToggle: false
+                        onUserClicked: if (root.hasBackend) app.setAutoLogin(!app.config.autoLogin)
                     }
                 }
 
@@ -456,13 +447,14 @@ AppShell {
                 title: "修改学校密码"
                     detail: "本客户端不提供学校账号改密入口。"
                     last: true
-                    controlWidth: 160
+                    controlWidth: 120
 
-                    Btn {
+                    Txt {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        label: "前往学校平台 ↗"
-                        onClicked: toast.flash("演示原型 · 请前往学校统一认证平台")
+                        text: "请在学校平台修改"
+                        size: Theme.textXs
+                        tone: "muted"
                     }
                 }
             }
@@ -473,7 +465,7 @@ AppShell {
 
     AppConfirm {
         id: signOutDialog
-        title: "退出登录？"
+        heading: "退出登录？"
         message: "将清除本机的统一身份认证会话与已获取的姓名、学号。不调用学校单点退出，也不影响校园网连接本身。"
         confirmText: "确认退出"
         onConfirmed: {

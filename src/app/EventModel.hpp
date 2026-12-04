@@ -10,6 +10,7 @@
 #include <QHash>
 #include <QList>
 #include <QVariant>
+#include <QVariantList>
 
 namespace gdei {
 
@@ -42,6 +43,10 @@ public:
     void clear();
     void markAllRead();
     void setFilterLevel(int level);
+
+    // 最近 N 条事件（新→旧），供首页「最近动态」直接渲染。
+    // Newest-first snapshot of up to N events for the dashboard activity list.
+    Q_INVOKABLE QVariantList recent(int limit) const;
 
 signals:
     void countChanged();

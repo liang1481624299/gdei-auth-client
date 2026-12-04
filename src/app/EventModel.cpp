@@ -51,6 +51,29 @@ QHash<int, QByteArray> EventModel::roleNames() const {
     };
 }
 
+QVariantList EventModel::recent(int limit) const {
+    QVariantList out;
+    if (limit <= 0) return out;
+
+    const int count = qMin(limit, static_cast<int>(m_events.size()));
+    out.reserve(count);
+    for (int i = 0; i < count; ++i) {
+        const AppEvent& event = m_events.at(i);
+        out.append(QVariantMap{
+            {QStringLiteral("id"), QVariant::fromValue(event.id)},
+            {QStringLiteral("timestamp"), event.timestampUtc},
+            {QStringLiteral("level"), event.level},
+            {QStringLiteral("titleKey"), event.titleKey},
+            {QStringLiteral("messageKey"), event.messageKey},
+            {QStringLiteral("reasonKey"), event.reasonKey},
+            {QStringLiteral("source"), event.source},
+            {QStringLiteral("arguments"), event.arguments},
+            {QStringLiteral("unread"), event.unread}
+        });
+    }
+    return out;
+}
+
 int EventModel::count() const { return static_cast<int>(m_events.size()); }
 int EventModel::unreadCount() const { return m_unreadCount; }
 int EventModel::filterLevel() const { return m_filterLevel; }

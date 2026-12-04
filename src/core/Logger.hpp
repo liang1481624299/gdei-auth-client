@@ -31,6 +31,9 @@ public:
     // 导出全部日志到指定目录，返回生成的文件路径。
     // Export all logs to a directory; returns the created file path.
     Q_INVOKABLE QString exportLog(const QString& dirPath);
+    // 清空内存中的日志缓冲（不影响已写入的持久日志文件）。
+    // Clear the in-memory buffer (already-written disk logs stay untouched).
+    Q_INVOKABLE void clear();
 
 signals:
     void entriesChanged();

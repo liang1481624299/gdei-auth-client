@@ -28,6 +28,10 @@ class LanDiscoveryController : public QObject {
     Q_PROPERTY(int filterMode READ filterMode WRITE setFilterMode NOTIFY filterModeChanged)
     Q_PROPERTY(QString localAddress READ localAddress NOTIFY channelChanged)
     Q_PROPERTY(QString localDeviceId READ localDeviceId CONSTANT)
+    // 引擎默认心跳广播间隔（协议常量，非界面写死值）。
+    // Default beacon interval from the engine config (a protocol constant).
+    Q_PROPERTY(int heartbeatIntervalSec READ heartbeatIntervalSec CONSTANT)
+    Q_PROPERTY(int deviceTimeoutSec READ deviceTimeoutSec CONSTANT)
     // 本机昵称：会随身份广播出去，也是「设备」页补齐名字的首选来源。
     // Local nickname: broadcast with the identity and the first choice for device names.
     Q_PROPERTY(QString nickname READ nickname NOTIFY nicknameChanged)
@@ -56,6 +60,8 @@ public:
     int filterMode() const { return m_filterMode; }
     QString localAddress() const;
     QString localDeviceId() const;
+    int heartbeatIntervalSec() const;
+    int deviceTimeoutSec() const;
     QString nickname() const { return m_nickname; }
     bool accountTagReady() const { return !m_accountTag.isEmpty(); }
 
@@ -69,6 +75,9 @@ public:
     Q_INVOKABLE void start();
     Q_INVOKABLE void stop();
     Q_INVOKABLE void toggle();
+    // 重新扫描：停一下再启动，清掉当前会话内的旧节点。
+    // Rescan: stop then start, dropping stale in-memory nodes.
+    Q_INVOKABLE void restart();
     // 设置本机昵称（空串表示不广播昵称）/ Set the local nickname; empty means none.
     Q_INVOKABLE void setNickname(const QString& nickname);
     // 由账号与口令推导账号指纹（HMAC-SHA256，前 16 位十六进制）。

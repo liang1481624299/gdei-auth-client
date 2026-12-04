@@ -6,6 +6,8 @@
 #include "core/Logger.hpp"
 #include "core/PortalClient.hpp"
 
+#include <QDateTime>
+
 namespace gdei {
 
 AuthController::AuthController(ConfigStore* config, Logger* logger, I18n* i18n,
@@ -15,7 +17,19 @@ AuthController::AuthController(ConfigStore* config, Logger* logger, I18n* i18n,
     m_keep = new KeepAlive(m_portal, m_cfg, m_log, this);
 
     connect(m_portal, &PortalClient::stateChanged, this, &AuthController::stateChanged);
-    connect(m_portal, &PortalClient::onlineChanged, this, &AuthController::onlineChanged);
+    connect(m_portal, &PortalClient::onlineChanged, this, [this](bool online) {
+        const qint64 since = online ? QDateTime::currentMSecsSinceEpoch() : 0;
+        if (m_onlineSinceMs != since) {
+            m_onlineSinceMs = since;
+            emit onlineSinceChanged();
+            if (online) {
+                m_probeCount = 0;
+                m_probeFailureCount = 0;
+                emit probeStatsChanged();
+            }
+        }
+        emit onlineChanged();
+    });
     connect(m_portal, &PortalClient::loginFinished, this,
             [this](bool ok, const QString& message) {
                 setMessage(message);
@@ -23,7 +37,18 @@ AuthController::AuthController(ConfigStore* config, Logger* logger, I18n* i18n,
                 emit loginFinished(ok, message);
             });
     connect(m_keep, &KeepAlive::runningChanged, this, &AuthController::keepAliveRunningChanged);
-    connect(m_portal, &PortalClient::probeFinished, this, &AuthController::probeFinished);
+    connect(m_portal, &PortalClient::probeFinished, this,
+            [this](bool online, qint64 rttMs, const QString& reason) {
+                ++m_probeCount;
+                if (!online) ++m_probeFailureCount;
+                emit probeStatsChanged();
+                emit probeFinished(online, rttMs, reason);
+            });
+    connect(m_portal, &PortalClient::probeLatencyMeasured, this, [this](int ms) {
+        if (m_latencyMs == ms) return;
+        m_latencyMs = ms;
+        emit latencyChanged();
+    });
     if (m_i18n) {
         connect(m_i18n, &I18n::langChanged, this, &AuthController::lastMessageChanged);
     }

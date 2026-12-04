@@ -40,7 +40,7 @@ main.cpp
 
 - `lanDiscovery.setNickname(config.discoverNickname())`，配置变更即时同步；
 - 学号与口令变化时调用 `setAccount(user, pass)` / `clearAccount()`，只算指纹、不保存口令（口令本身仍由 `ConfigStore` 的平台安全存储管理）；
-- `discoverAutoStart`（默认 `true`）且 `auth.online() || session.loggedIn()` 时自动 `start()`。
+- `discoverAutoStart`（默认 `true`）且 `auth.online() || session.loggedIn() || casClient.authenticated()` 时自动 `start()`；统一身份认证成功即视为已登录，不再等 captive 在线态刷新。
 
 ## 3. 设备档案字段（`LanDevice`）
 

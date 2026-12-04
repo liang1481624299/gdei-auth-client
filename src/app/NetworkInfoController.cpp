@@ -9,6 +9,7 @@
 #include <QHostAddress>
 #include <QNetworkAddressEntry>
 #include <QNetworkInterface>
+#include <QProcess>
 #include <QStringList>
 #include <QTextStream>
 #include <QtEndian>
@@ -117,6 +118,86 @@ int calculateSubnetStatus(const QString& sourceIp, const QString& targetIp,
     return (source.toIPv4Address() & maskValue) == (target.toIPv4Address() & maskValue) ? 1 : 2;
 }
 
+// 读取系统默认网关。只查本机路由表，不发起任何网络请求。
+// Read the system default gateway. Local routing table only; no probes.
+QString readDefaultGateway() {
+#if defined(Q_OS_MACOS)
+    QProcess route;
+    route.start(QStringLiteral("/sbin/route"), {QStringLiteral("-n"), QStringLiteral("get"),
+                                                QStringLiteral("default")});
+    if (!route.waitForFinished(1500)) {
+        route.kill();
+        return QString();
+    }
+    const QString output = QString::fromLocal8Bit(route.readAllStandardOutput());
+    for (const QString& line : output.split(QLatin1Char('\n'))) {
+        const QString trimmed = line.trimmed();
+        if (trimmed.startsWith(QLatin1String("gateway:")))
+            return trimmed.mid(8).trimmed();
+    }
+    return QString();
+#elif defined(Q_OS_LINUX)
+    QFile table(QStringLiteral("/proc/net/route"));
+    if (!table.open(QIODevice::ReadOnly | QIODevice::Text))
+        return QString();
+    QTextStream stream(&table);
+    stream.readLine();
+    while (!stream.atEnd()) {
+        const QStringList cols = stream.readLine().simplified().split(QLatin1Char(' '));
+        if (cols.size() < 4 || cols.at(1) != QLatin1String("00000000"))
+            continue;
+        bool ok = false;
+        const quint32 raw = cols.at(2).toUInt(&ok, 16);
+        if (!ok || raw == 0)
+            return QString();
+        return QStringLiteral("%1.%2.%3.%4")
+            .arg(raw & 0xFF)
+            .arg((raw >> 8) & 0xFF)
+            .arg((raw >> 16) & 0xFF)
+            .arg((raw >> 24) & 0xFF);
+    }
+    return QString();
+#else
+    return QString();
+#endif
+}
+
+// 读取系统 DNS。macOS 走 scutil，Linux 读 resolv.conf；Windows 暂不提供。
+// Read the system DNS: scutil on macOS, resolv.conf on Linux; empty on Windows for now.
+QString readSystemDns() {
+#if defined(Q_OS_MACOS)
+    QProcess scutil;
+    scutil.start(QStringLiteral("/usr/sbin/scutil"), {QStringLiteral("--dns")});
+    if (!scutil.waitForFinished(1500)) {
+        scutil.kill();
+        return QString();
+    }
+    const QString output = QString::fromLocal8Bit(scutil.readAllStandardOutput());
+    for (const QString& line : output.split(QLatin1Char('\n'))) {
+        const QString trimmed = line.trimmed();
+        if (trimmed.startsWith(QLatin1String("nameserver["))) {
+            const int colon = trimmed.indexOf(QLatin1Char(':'));
+            if (colon >= 0)
+                return trimmed.mid(colon + 1).trimmed();
+        }
+    }
+    return QString();
+#elif defined(Q_OS_LINUX)
+    QFile resolv(QStringLiteral("/etc/resolv.conf"));
+    if (!resolv.open(QIODevice::ReadOnly | QIODevice::Text))
+        return QString();
+    QTextStream stream(&resolv);
+    while (!stream.atEnd()) {
+        const QString line = stream.readLine().trimmed();
+        if (line.startsWith(QLatin1String("nameserver")))
+            return line.mid(10).trimmed();
+    }
+    return QString();
+#else
+    return QString();
+#endif
+}
+
 } // namespace
 
 NetworkInfoController::NetworkInfoController(ConfigStore* config, QObject* parent)
@@ -133,6 +214,9 @@ QString NetworkInfoController::netmask() const { return m_netmask; }
 QString NetworkInfoController::localMac() const { return m_localMac; }
 QString NetworkInfoController::targetMac() const { return m_targetMac; }
 QString NetworkInfoController::interfaceName() const { return m_interfaceName; }
+QString NetworkInfoController::interfaceHumanName() const { return m_interfaceHumanName; }
+QString NetworkInfoController::gateway() const { return m_gateway; }
+QString NetworkInfoController::dns() const { return m_dns; }
 bool NetworkInfoController::available() const { return m_available; }
 int NetworkInfoController::subnetStatus() const { return m_subnetStatus; }
 QVariantList NetworkInfoController::interfaces() const { return m_interfaces; }
@@ -179,6 +263,7 @@ void NetworkInfoController::refresh() {
     QString netmask;
     QString localMac;
     QString interfaceName;
+    QString interfaceHumanName;
     QVariantList interfaces;
     bool havePrimary = false;
     int bestScore = -1;
@@ -202,6 +287,7 @@ void NetworkInfoController::refresh() {
             const QString entryMac = networkInterface.hardwareAddress();
             interfaces.append(QVariantMap{
                 {QStringLiteral("name"), networkInterface.name()},
+                {QStringLiteral("humanName"), networkInterface.humanReadableName()},
                 {QStringLiteral("ip"), entryIp},
                 {QStringLiteral("netmask"), entryNetmask},
                 {QStringLiteral("mac"), entryMac}
@@ -226,6 +312,7 @@ void NetworkInfoController::refresh() {
                 netmask = entryNetmask;
                 localMac = entryMac;
                 interfaceName = networkInterface.name();
+                interfaceHumanName = networkInterface.humanReadableName();
                 havePrimary = true;
             }
         }
@@ -237,12 +324,17 @@ void NetworkInfoController::refresh() {
         ? calculateSubnetStatus(sourceIp, targetIp, netmask) : 0;
     const QString targetMac = (available && subnetStatus == 1)
         ? lookupNeighborMac(targetIp) : QString();
+    const QString gateway = available ? readDefaultGateway() : QString();
+    const QString dns = available ? readSystemDns() : QString();
 
     const bool sourceChanged = m_sourceIp != sourceIp;
     const bool targetChanged = m_targetIp != targetIp;
     const bool hasNetmaskChange = m_netmask != netmask;
     const bool macChanged = m_localMac != localMac;
     const bool interfaceChanged = m_interfaceName != interfaceName;
+    const bool humanNameChanged = m_interfaceHumanName != interfaceHumanName;
+    const bool gatewayChangedFlag = m_gateway != gateway;
+    const bool dnsChangedFlag = m_dns != dns;
     const bool hasAvailableChange = m_available != available;
     const bool subnetChanged = m_subnetStatus != subnetStatus;
     const bool targetMacChangedFlag = m_targetMac != targetMac;
@@ -253,6 +345,9 @@ void NetworkInfoController::refresh() {
     m_netmask = netmask;
     m_localMac = localMac;
     m_interfaceName = interfaceName;
+    m_interfaceHumanName = interfaceHumanName;
+    m_gateway = gateway;
+    m_dns = dns;
     m_available = available;
     m_subnetStatus = subnetStatus;
     m_targetMac = targetMac;
@@ -287,6 +382,9 @@ void NetworkInfoController::refresh() {
     if (hasNetmaskChange) emit netmaskChanged();
     if (macChanged) emit localMacChanged();
     if (interfaceChanged) emit interfaceNameChanged();
+    if (humanNameChanged) emit interfaceNameChanged();
+    if (gatewayChangedFlag) emit gatewayChanged();
+    if (dnsChangedFlag) emit dnsChanged();
     if (hasAvailableChange) emit availableChanged();
     if (subnetChanged) emit subnetStatusChanged();
     if (targetMacChangedFlag) emit targetMacChanged();

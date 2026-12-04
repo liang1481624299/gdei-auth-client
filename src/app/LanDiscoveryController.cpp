@@ -78,6 +78,14 @@ QString LanDiscoveryController::localDeviceId() const {
     return m_engine.localDeviceId();
 }
 
+int LanDiscoveryController::heartbeatIntervalSec() const {
+    return LanDiscovery::Config{}.heartbeatIntervalMs / 1000;
+}
+
+int LanDiscoveryController::deviceTimeoutSec() const {
+    return LanDiscovery::Config{}.deviceTimeoutMs / 1000;
+}
+
 void LanDiscoveryController::setFilterMode(int mode) {
     if (mode < FilterAll || mode > FilterUntrusted || mode == m_filterMode)
         return;
@@ -161,6 +169,11 @@ void LanDiscoveryController::toggle() {
         stop();
     else
         start();
+}
+
+void LanDiscoveryController::restart() {
+    stop();
+    start();
 }
 
 bool LanDiscoveryController::isTrusted(const QString& ip) const {

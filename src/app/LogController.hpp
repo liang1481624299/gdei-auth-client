@@ -19,6 +19,7 @@ public:
 
     QVariantList entries() const;
     Q_INVOKABLE QString exportLog(const QString& dirPath);
+    Q_INVOKABLE void clear();
 
 signals:
     void entriesChanged();

@@ -10,9 +10,15 @@
 #include "net/LanDiscovery.hpp"
 
 #include <QDateTime>
+#include <QDir>
+#include <QFile>
 #include <QHash>
 #include <QHostAddress>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSet>
+#include <QStandardPaths>
 #include <QVariantMap>
 
 namespace gdei {
@@ -58,6 +64,29 @@ void DeviceMergeController::refresh() {
     emit countsChanged();
 }
 
+bool DeviceMergeController::forgetDevice(const QString& mac) {
+    return m_store->remove(mac);
+}
+
+QString DeviceMergeController::exportJson() const {
+    const QString dir = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    if (dir.isEmpty())
+        return QString();
+    QDir().mkpath(dir);
+    const QString path = QDir(dir).filePath(
+        QStringLiteral("gdei-devices-%1.json")
+            .arg(QDateTime::currentDateTime().toString(QStringLiteral("yyyyMMdd-HHmmss"))));
+    QJsonArray array;
+    for (const QVariant& entry : m_rows)
+        array.append(QJsonObject::fromVariantMap(entry.toMap()));
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return QString();
+    file.write(QJsonDocument(array).toJson(QJsonDocument::Indented));
+    file.close();
+    return path;
+}
+
 void DeviceMergeController::schedule() {
     // 合并过程中的台账回写会再次触发 changed，这里屏蔽自触发。
     // Upserts inside rebuild re-emit store::changed; swallow that self-trigger.
@@ -91,6 +120,7 @@ void DeviceMergeController::rebuild() {
     }
 
     QVariantList rows;
+    QVariantList onlineRows;
     int matched = 0;
     int history = 0;
     int online = 0;
@@ -179,9 +209,12 @@ void DeviceMergeController::rebuild() {
         row.insert(QStringLiteral("peerOs"), dev ? dev->peerOs : asset.value(QStringLiteral("peerOs")));
         row.insert(QStringLiteral("lastSeen"), dev ? dev->lastSeen : QDateTime());
         rows << row;
+        if (row.value(QStringLiteral("category")).toString() == QLatin1String("online"))
+            onlineRows << row;
     }
 
     m_rows = rows;
+    m_onlineRows = onlineRows;
     m_inRebuild = false;
 
     const bool countsDiffer = (matched != m_matched) || (history != m_history)

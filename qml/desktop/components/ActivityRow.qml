@@ -20,7 +20,7 @@ Item {
         x: 18
         width: parent.width - 36
         height: 1
-        color: "#F1F1F2"
+        color: Theme.activityLine
     }
 
     // ---- 圆形图标 ----

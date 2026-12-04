@@ -23,9 +23,16 @@ QVariantList Logger::entries() const {
         m["levelText"] = levelText(e.level);
         m["message"]   = e.message;
         m["time"]      = timestamp(e.timestamp);
+        m["timestamp"] = e.timestamp;
         out.append(m);
     }
     return out;
+}
+
+void Logger::clear() {
+    if (m_entries.isEmpty()) return;
+    m_entries.clear();
+    emit entriesChanged();
 }
 
 void Logger::debug(const QString& message)   { log(LogLevel::Debug, message); }

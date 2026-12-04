@@ -1,0 +1,103 @@
+# macOS Apple Silicon（arm64）专用打包：在 M 芯片 Runner 上产出可分发 DMG。
+# Apple Silicon (arm64) macOS packaging on an M-series runner.
+#
+# 与 ci.yml 的 macos-arm64 配置构建不同，这里出的是成品：
+# - 编译期 CMAKE_OSX_ARCHITECTURES=arm64，主程序只含 arm64 切片；
+# - 内置 OCR Python 运行时（arm64），离线也能自动过验证码；
+# - 校验签名、架构、图标与 DMG 校验和后再上传。
+# Unlike ci.yml's configure-only job, this produces a distributable DMG.
+# Release 出包统一由 release.yml 负责，这里只做 CI 冒烟与构件归档。
+# Release packaging lives in release.yml; this workflow is CI smoke + artifact only.
+name: macOS arm64
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: macos-arm64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dmg:
+    name: Build arm64 DMG
+    # macos-14 起为 Apple Silicon；显式指定避免 macos-latest 漂移。
+    # macos-14+ are Apple Silicon runners; pin it so macos-latest cannot drift.
+    runs-on: macos-14
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 与 ci.yml 一致：install-qt-action 在 Python 3.15 下解析 Qt 元数据会失败。
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Qt6
+        id: qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: clang_64
+          modules: qt5compat
+          cache: true
+          setup-python: false
+
+      # OCR 运行时约 250 MB，下载 + pip 安装耗时数分钟；按依赖与脚本哈希缓存。
+      # The OCR runtime is ~250 MB; cache it keyed on requirements and script hash.
+      - name: Cache OCR runtime
+        uses: actions/cache@v4
+        with:
+          path: artifacts/macos/ocr-runtime
+          key: macos-arm64-ocr-${{ hashFiles('scripts/python/requirements-ocr.txt', 'scripts/provision-ocr-runtime-macos.sh') }}
+
+      - name: Build arm64 DMG
+        env:
+          QTDIR: ${{ steps.qt.outputs.qt-root-dir }}
+          BUILD_DIR: build-macos-arm64
+          GDEI_CMAKE_ARGS: -DCMAKE_OSX_ARCHITECTURES=arm64
+        run: bash scripts/build-macos.sh
+
+      - name: Verify arm64 bundle
+        run: |
+          set -euo pipefail
+          APP="artifacts/macos/macos-staging/gdei-auth-client.app"
+          BIN="$APP/Contents/MacOS/gdei-auth-client"
+          PY="$APP/Contents/Resources/python/bin/python3"
+
+          echo "==> 主程序架构 main binary arch"
+          lipo -archs "$BIN"
+          test "$(lipo -archs "$BIN")" = "arm64"
+
+          echo "==> 内置 Python 架构 bundled Python arch"
+          file "$PY" | tee /dev/stderr | grep -q 'arm64'
+
+          echo "==> 图标与签名 icon and signature"
+          test -s "$APP/Contents/Resources/app.icns"
+          codesign --verify --deep --strict "$APP"
+
+          echo "==> DMG 校验 checksum"
+          hdiutil verify artifacts/macos/gdei-auth-client-macos.dmg
+
+      - name: Rename and checksum
+        run: |
+          set -euo pipefail
+          cd artifacts/macos
+          cp gdei-auth-client-macos.dmg gdei-auth-client-macos-arm64.dmg
+          shasum -a 256 gdei-auth-client-macos-arm64.dmg | tee gdei-auth-client-macos-arm64.dmg.sha256
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gdei-auth-client-macos-arm64
+          path: |
+            artifacts/macos/gdei-auth-client-macos-arm64.dmg
+            artifacts/macos/gdei-auth-client-macos-arm64.dmg.sha256
+          if-no-files-found: error
+          retention-days: 14
+

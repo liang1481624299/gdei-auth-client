@@ -37,7 +37,7 @@ signals:
 
 private slots:
     void onTick();
-    void onProbeResult(bool online, QString reason);
+    void onProbeResult(bool online, qint64 rttMs, QString reason);
     void onLoginFinished(bool ok, QString message);
 
 private:
