@@ -557,6 +557,28 @@ install(TARGETS gdei-auth-client
 # OCR 侧车脚本随 macOS .app 一起分发。
 # Bundle the OCR sidecar script into the macOS .app.
 if(APPLE)
+    # 应用图标：assets/app.iconset → app.icns → .app/Contents/Resources。
+    # 缺失时 Finder/Dock 只能显示通用图标。
+    # App icon: assets/app.iconset → app.icns → .app/Contents/Resources.
+    # Without it Finder/Dock fall back to the generic application icon.
+    file(GLOB _gc_iconset_files CONFIGURE_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/app.iconset/*.png")
+    if(_gc_iconset_files)
+        set(_gc_icns "${CMAKE_CURRENT_BINARY_DIR}/app.icns")
+        add_custom_command(
+            OUTPUT "${_gc_icns}"
+            COMMAND iconutil -c icns "${CMAKE_CURRENT_SOURCE_DIR}/assets/app.iconset"
+                    -o "${_gc_icns}"
+            DEPENDS ${_gc_iconset_files}
+            COMMENT "Generating app.icns"
+            VERBATIM)
+        add_custom_target(gdei_app_icon ALL DEPENDS "${_gc_icns}")
+        add_dependencies(gdei-auth-client gdei_app_icon)
+        install(FILES "${_gc_icns}"
+            DESTINATION "gdei-auth-client.app/Contents/Resources")
+    else()
+        message(WARNING "assets/app.iconset not found; .app will have no icon.")
+    endif()
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/python/"
         DESTINATION "gdei-auth-client.app/Contents/scripts/python")
     # 独立 Python + ddddocr 运行时由 scripts/provision-ocr-runtime-macos.sh 准备。
