@@ -552,11 +552,25 @@ install(TARGETS gdei-auth-client
     RUNTIME DESTINATION bin
     LIBRARY DESTINATION lib
 )
-# OCR 侧车脚本随 macOS .app 一起分发；Python 运行时与 ddddocr 仍需本机自备。
-# Bundle the OCR sidecar script into the macOS .app; Python and ddddocr stay local.
+# OCR 侧车脚本随 macOS .app 一起分发。
+# Bundle the OCR sidecar script into the macOS .app.
 if(APPLE)
     install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/python/"
         DESTINATION "gdei-auth-client.app/Contents/scripts/python")
+    # 独立 Python + ddddocr 运行时由 scripts/provision-ocr-runtime-macos.sh 准备。
+    # The standalone Python + ddddocr runtime is provisioned by
+    # scripts/provision-ocr-runtime-macos.sh.
+    set(GDEI_OCR_RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/artifacts/macos/ocr-runtime"
+        CACHE PATH "Standalone Python runtime bundled for the OCR sidecar")
+    if(EXISTS "${GDEI_OCR_RUNTIME_DIR}/bin/python3")
+        install(DIRECTORY "${GDEI_OCR_RUNTIME_DIR}/"
+            DESTINATION "gdei-auth-client.app/Contents/Resources/python"
+            USE_SOURCE_PERMISSIONS)
+    else()
+        message(WARNING
+            "OCR runtime not provisioned at ${GDEI_OCR_RUNTIME_DIR}; "
+            "the app will fall back to a local Python installation.")
+    endif()
 endif()
 if(_gc_deploy_script)
     install(SCRIPT "${_gc_deploy_script}")

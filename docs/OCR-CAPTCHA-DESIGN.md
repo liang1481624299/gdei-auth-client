@@ -24,7 +24,7 @@
 | 桥接形态 | **子进程侧车**：`QProcess` 拉起常驻 CPython，stdin/stdout 行分隔 JSON | 工具链 embeddable Python 无 `Python.h` / `python312.lib`，进程内嵌入当前链接不了；嵌入解释器跨平台打包重、Android 不可用。侧车隔离：Python 崩溃/卡死不拖垮主进程，超时可重启 |
 | 回填 vs 自动提交 | 账户门户**仅回填**；设备门户**静默自动提交**（控制器编排，最多自动重试 1 次，二次失败转人工） | 设备页诉求是免二次点按；自动提交受前置门禁与重试上限约束，避免刷爆门户登录失败次数；账户门户资料解析仍为 TODO，暂不接静默链路 |
 | 覆盖范围 | 账户 + 设备两套门户**共用**同一个 `OcrBridge` 实例与接口 | 识别逻辑一致，避免双份维护；`requestId` 区分来源 |
-| 依赖分发 | 开发机工具链 Python 本地安装；出包**可降级**，检测不到运行时/模块即退回手输；Android 编译为不可用桩 | ddddocr wheel + 依赖体积约百 MB 量级，不强制随包携带；Android 不嵌入 CPython |
+| 依赖分发 | macOS 出包内置独立 Python + `ddddocr` 运行时；其他平台仍可降级，检测不到运行时/模块即退回手输；Android 编译为不可用桩 | macOS 开箱即用优先；运行时随 `.app` 分发，压缩后约百 MB；Android 不嵌入 CPython |
 
 ## 3. 文件清单 / Files
 
@@ -79,7 +79,7 @@ C++ 侧错误码（经 `recognized(requestId, text, error)` 回传，`error` 为
 
 ## 5. 桥接行为 / Bridge Behavior
 
-- **运行时解析顺序**：环境变量 `GDEI_OCR_PYTHON` → 打包目录 `<appDir>/python/python.exe`（Win）/ `python3`（Unix）→ 工具链缓存 `~/.cache/gdei-toolchain/python/` → 系统 `PATH` 解析。
+- **运行时解析顺序**：环境变量 `GDEI_OCR_PYTHON` → macOS 包内 `<appDir>/../Resources/python/bin/python3`（兼容 `Frameworks/python`）→ 打包目录 `<appDir>/python/python.exe`（Win）/ `python3`（Unix）→ 工具链缓存 `~/.cache/gdei-toolchain/python/` → 系统 `PATH` 解析。
 - **脚本候选**：`<appDir>/scripts/python/ocr_bridge.py` → `<appDir>/../scripts/python/ocr_bridge.py` → `<appDir>/python/ocr_bridge.py`。
 - **进程模型**：`QProcess` 常驻；首次 `recognize` 惰性拉起；超时/崩溃后重启，待决请求按对应错误码失败，不挂起 UI。
 - **序号映射**：C++ 内部 `m_seq` 与 UI 传入的 `requestId`（`"account"` / `"device"`）分离；响应按序号回查，再原样回传 `requestId`。
@@ -95,11 +95,12 @@ C++ 侧错误码（经 `recognized(requestId, text, error)` 回传，`error` 为
 
 ## 7. 打包与依赖约束 / Packaging
 
-- ddddocr 为**可选桌面依赖**：开发机按 `requirements-ocr.txt` 安装联调；打包分发不强制携带 Python 运行时与模型。
-- macOS `.app` 会随包携带 `Contents/scripts/python/ocr_bridge.py`（`CMakeLists.txt` 安装规则）；Python 解释器与 `ddddocr` 仍由本机提供。两者任一缺失时设备页按设计降级为人工验证码，不阻塞 CAS 登录、内网发现与本机台账。
+- macOS 出包默认内置完整 OCR 运行时：`scripts/provision-ocr-runtime-macos.sh` 下载可搬迁的 CPython 3.12，按 `requirements-ocr.txt` 安装依赖，裁剪测试/文档/Tk/未使用模型后放进 `Contents/Resources/python`。
+- `.app` 同时携带 `Contents/scripts/python/ocr_bridge.py`；`OcrBridge` 优先使用包内解释器。运行时或模块缺失时仍按设计降级为人工验证码，不阻塞 CAS 登录、内网发现与本机台账。
+- 运行时不提交仓库：默认生成在 `artifacts/macos/ocr-runtime`（已被 `.gitignore` 忽略），由 `scripts/build-macos.sh` 自动准备；设置 `GDEI_SKIP_OCR_RUNTIME=1` 可跳过并回退本机 Python。
 - 依赖构成：`ddddocr`（含内置 ONNX 模型）、`onnxruntime`（CPU）、`opencv-python`、`Pillow`、`numpy`；均为本地推理，无外网调用。
 - Android 包**不携带**本侧车与任何 Python 运行时；对应能力为编译期桩。
-- 若后续决定随包携带 Python 运行时，需重新评估体积、签名与各平台分发链路（当前未纳入打包脚本）。
+- 体积参考：裁剪后运行时约 250 MB，DMG 压缩后增量约百 MB；macdeployqt 后统一 ad-hoc 重签并 `codesign --verify --deep --strict`。
 
 ## 8. 实测记录（2026-11-28）/ Test Notes
 

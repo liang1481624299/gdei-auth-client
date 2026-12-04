@@ -11,10 +11,20 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"
 BUILD="${BUILD_DIR:-$SRC/build-macos}"
 PREFIX="${PREFIX:-$SRC/artifacts/macos/macos-staging}"
 DMG="$SRC/artifacts/macos/gdei-auth-client-macos.dmg"
+OCR_RUNTIME="${GDEI_OCR_RUNTIME_DIR:-$SRC/artifacts/macos/ocr-runtime}"
 
-CMAKE_ARGS=(-S "$SRC" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PREFIX")
+CMAKE_ARGS=(-S "$SRC" -B "$BUILD" -G Ninja -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_INSTALL_PREFIX="$PREFIX"
+            -DGDEI_OCR_RUNTIME_DIR="$OCR_RUNTIME")
 if [ -n "${QTDIR:-}" ]; then
   CMAKE_ARGS+=(-DCMAKE_PREFIX_PATH="$QTDIR")
+fi
+
+if [ "${GDEI_SKIP_OCR_RUNTIME:-0}" != "1" ]; then
+  echo "==> 准备 OCR 运行时 Provision OCR runtime"
+  GDEI_OCR_RUNTIME_DIR="$OCR_RUNTIME" bash "$SRC/scripts/provision-ocr-runtime-macos.sh"
+elif [ ! -x "$OCR_RUNTIME/bin/python3" ]; then
+  echo "WARN: OCR runtime missing; DMG will fall back to a local Python installation."
 fi
 
 echo "==> 配置 Configure"

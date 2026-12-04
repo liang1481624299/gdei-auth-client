@@ -66,7 +66,7 @@
 ### 验证码 OCR（本地离线）
 
 - 账户自助页 / 设备面板两套验证码链路共用一个 `OcrBridge`：`QProcess` 拉起常驻 CPython 子进程，stdin/stdout 行分隔 JSON 通信，ddddocr 在本机 onnxruntime CPU 推理。
-- 识别结果**只回填输入框、不自动提交**；图片不上传、不访问外网；缺运行时或缺模块自动退回手输；Android 编译为不可用桩。
+- macOS 包内自带独立 Python + `ddddocr`，设备门户默认自动识别并提交验证码；识别结果只在本机处理，图片不上传、不访问外网；运行时/模块缺失时自动退回手输；Android 编译为不可用桩。
 - 高级设置页可开关 OCR（配置键 `ocr_enabled`，默认开）。
 
 ### 规划中能力（设计已落档，未完全落地）
@@ -137,6 +137,8 @@ gdei-auth-client/
 | macOS | `scripts/build-macos.sh` | `artifacts/macos/gdei-auth-client-macos.dmg` |
 | Linux（Debian / Arch） | `scripts/build-linux.sh` | `artifacts/arch/gdei-auth-client-linux-x64/` + `.tar.gz`（目标机无需装 Qt） |
 | Android | `scripts/build-android.ps1` | 本地出单 ABI debug APK；CI / Release 出双 ABI 合并包，按签名状态命名 signed / unsigned。需 Qt for Android + SDK/NDK + JDK17 |
+
+macOS 脚本会把独立的 Python + `ddddocr` 运行时下载到 `artifacts/macos/ocr-runtime` 并打进 `.app`（`Contents/Resources/python`），因此 DMG 约 189 MB；首次构建需联网下载运行时，之后命中标记会跳过。设置 `GDEI_SKIP_OCR_RUNTIME=1` 可跳过内置。
 
 Windows 示例（项目根目录，PowerShell）：
 
