@@ -11,8 +11,8 @@ permissions:
   contents: write
 
 jobs:
-  # ---- 原生 Runner：Windows zip / macOS dmg，Qt 缓存复用 ----
-  # Native runners: Windows zip / macOS dmg, cached Qt.
+  # ---- 原生 Runner：Windows zip / macOS arm64 dmg，Qt 缓存复用 ----
+  # Native runners: Windows zip / macOS arm64 dmg, cached Qt.
   package-native:
     strategy:
       fail-fast: false
@@ -23,7 +23,9 @@ jobs:
             runner: windows-latest
             arch: win64_msvc2022_64
           - target: macos
-            runner: macos-latest
+            # Apple Silicon 专用包：macos-14 起为 M 芯片 Runner。
+            # Apple Silicon-only package: macos-14+ are M-series runners.
+            runner: macos-14
             arch: clang_64
     runs-on: ${{ matrix.runner }}
 
@@ -37,6 +39,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install Qt6
+        id: qt
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
@@ -45,10 +48,12 @@ jobs:
           cache: true
           setup-python: false
 
-      - name: Configure
+      - name: Configure (Windows)
+        if: matrix.target == 'windows'
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
-      - name: Build
+      - name: Build (Windows)
+        if: matrix.target == 'windows'
         run: cmake --build build --config Release
 
       - name: Stage Windows package
@@ -56,18 +61,59 @@ jobs:
         shell: pwsh
         run: pwsh -File packaging/windows/deploy.ps1 -BuildDir build -DistDir artifacts/windows -QmlDir qml
 
-      - name: Stage macOS package
+      # macOS 走一键脚本：内置 OCR 运行时、arm64 编译、签名校验与 dmg 一次完成。
+      # macOS uses the one-shot script: bundled OCR runtime, arm64 build, signature check, dmg.
+      - name: Cache macOS OCR runtime
         if: matrix.target == 'macos'
-        shell: bash
-        run: bash packaging/macos/deploy.sh build artifacts/macos
+        uses: actions/cache@v4
+        with:
+          path: artifacts/macos/ocr-runtime
+          key: macos-arm64-ocr-${{ hashFiles('scripts/python/requirements-ocr.txt', 'scripts/provision-ocr-runtime-macos.sh') }}
+
+      - name: Build macOS arm64 DMG
+        if: matrix.target == 'macos'
+        env:
+          QTDIR: ${{ steps.qt.outputs.qt-root-dir }}
+          BUILD_DIR: build-macos
+          GDEI_CMAKE_ARGS: -DCMAKE_OSX_ARCHITECTURES=arm64
+        run: bash scripts/build-macos.sh
+
+      - name: Verify and rename macOS arm64 DMG
+        if: matrix.target == 'macos'
+        run: |
+          set -euo pipefail
+          APP="artifacts/macos/macos-staging/gdei-auth-client.app"
+          BIN="$APP/Contents/MacOS/gdei-auth-client"
+          PY="$APP/Contents/Resources/python/bin/python3"
+
+          test "$(lipo -archs "$BIN")" = "arm64"
+          file "$PY" | grep -q 'arm64'
+          test -s "$APP/Contents/Resources/app.icns"
+          codesign --verify --deep --strict "$APP"
+          hdiutil verify artifacts/macos/gdei-auth-client-macos.dmg
+
+          cd artifacts/macos
+          mv gdei-auth-client-macos.dmg gdei-auth-client-macos-arm64.dmg
+          shasum -a 256 gdei-auth-client-macos-arm64.dmg > gdei-auth-client-macos-arm64.dmg.sha256
 
       # 非标签触发（workflow_dispatch 冒烟）：产物作为工作流归档，不挂 Release。
-      - name: Upload workflow artifacts
-        if: "!startsWith(github.ref, 'refs/tags/')"
+      # Non-tag runs keep artifacts only; exclude the 250 MB OCR runtime and staging tree.
+      - name: Upload workflow artifacts (Windows)
+        if: "!startsWith(github.ref, 'refs/tags/') && matrix.target == 'windows'"
         uses: actions/upload-artifact@v4
         with:
-          name: dist-${{ matrix.target }}
-          path: artifacts/${{ matrix.target }}/
+          name: dist-windows
+          path: artifacts/windows/
+          retention-days: 7
+
+      - name: Upload workflow artifacts (macOS arm64)
+        if: "!startsWith(github.ref, 'refs/tags/') && matrix.target == 'macos'"
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos-arm64
+          path: |
+            artifacts/macos/gdei-auth-client-macos-arm64.dmg
+            artifacts/macos/gdei-auth-client-macos-arm64.dmg.sha256
           retention-days: 7
 
       - name: Upload to Release
@@ -77,6 +123,7 @@ jobs:
           files: |
             artifacts/windows/*.zip
             artifacts/macos/*.dmg
+            artifacts/macos/*.sha256
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
