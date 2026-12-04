@@ -21,7 +21,8 @@ QtObject {
     property string dns: "10.16.0.10"
     property string onlineDuration: "03:42:16"
     property string latency: "12 ms"
-    property int score: 98
+    // 网络评分不再走 mock：首页绑定 app.networkScore（C++ 聚合真实探测样本）。
+    // The network score is no longer mocked: HomePage binds app.networkScore.
     property string quality: "优秀 · 94%"
     property string nicName: "以太网 2"
     property string nicModel: "Realtek PCIe 2.5GbE"

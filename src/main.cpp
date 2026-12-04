@@ -37,6 +37,7 @@
 #include "app/LocalDeviceController.hpp"
 #include "app/LogController.hpp"
 #include "app/NetworkInfoController.hpp"
+#include "app/NetworkScoreController.hpp"
 #include "app/DiagnosticsController.hpp"
 #include "app/SessionController.hpp"
 #include "core/CasClient.hpp"
@@ -200,6 +201,9 @@ int main(int argc, char* argv[]) {
     LocalDeviceController localDevices(&config, &auth, &i18n);
     NetworkInfoController network(&config);
     DiagnosticsController diagnostics(&config);
+    // 今日网络评分：从保活探测的 RTT / 成败采样聚合，当日聚合走 QSettings。
+    // Today's network score: aggregates keep-alive probe RTT/outcome, persisted daily.
+    NetworkScoreController networkScore(&auth);
     // 用户导入的 CA 信任锚：只追加信任，不放宽证书校验。
     CertificateStore certificates;
     if (auth.portal()) {
@@ -265,7 +269,7 @@ int main(int argc, char* argv[]) {
                              &localDevices, &network, &diagnostics, &events,
                              &portalDevices, &account,
                              &certificates, &lanDiscovery, &deviceMerge, &ocrBridge,
-                             &casClient);
+                             &casClient, &networkScore);
     gcStage(QStringLiteral("controller ready"));
 
     QQmlApplicationEngine engine;

@@ -416,9 +416,10 @@ void PortalClient::refreshStatus() {
     if (m_probeBusy) return;
     QNetworkRequest probeReq(QUrl(m_cfg->probeUrl()));
     probeReq.setTransferTimeout(m_cfg->probeTimeoutMs());
+    m_probeTimer.start();
     QNetworkReply* reply = m_nam->get(probeReq);
     if (!reply) {
-        emit probeFinished(false, QStringLiteral("auth.reasonNetworkError"));
+        emit probeFinished(false, 0, QStringLiteral("auth.reasonNetworkError"));
         return;
     }
     m_probeBusy = true;
@@ -579,6 +580,9 @@ void PortalClient::onLogoutReply() {
 void PortalClient::onProbeReply() {
     QNetworkReply* reply = qobject_cast<QNetworkReply*>(sender());
     m_probeBusy = false;
+    // 先取耗时，再做状态判定与日志处理；计时覆盖 DNS + 建连 + 首包全程。
+    // Read the RTT first, before status handling: it covers DNS + connect + TTFB.
+    const qint64 rttMs = m_probeTimer.isValid() ? m_probeTimer.elapsed() : 0;
     if (!reply) return;
     reply->deleteLater();
 
@@ -595,7 +599,7 @@ void PortalClient::onProbeReply() {
         setOnline(false);
         setState(AuthState::Offline);
         emit portalError(QStringLiteral("auth.reasonNetworkError"));
-        emit probeFinished(false, QStringLiteral("auth.reasonNetworkError"));
+        emit probeFinished(false, rttMs, QStringLiteral("auth.reasonNetworkError"));
         return;
     }
 
@@ -603,7 +607,8 @@ void PortalClient::onProbeReply() {
     setState(online ? AuthState::Online : AuthState::Offline);
     // 每次探测都发结果，保活据此累计连续失败；onlineChanged 仅在翻转时发，不能用于计数。
     // Emit on every probe; onlineChanged only fires on flips and cannot drive the counter.
-    emit probeFinished(online, online ? QString() : QStringLiteral("auth.reasonServerRejected"));
+    emit probeFinished(online, rttMs,
+                       online ? QString() : QStringLiteral("auth.reasonServerRejected"));
 }
 
 void PortalClient::onEmptyProbeReply() {

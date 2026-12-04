@@ -8,6 +8,7 @@
 #include "app/LanDiscoveryController.hpp"
 #include "app/LogController.hpp"
 #include "app/NetworkInfoController.hpp"
+#include "app/NetworkScoreController.hpp"
 #include "app/DiagnosticsController.hpp"
 #include "app/SessionController.hpp"
 #include "core/CertificateStore.hpp"
@@ -28,14 +29,15 @@ AppController::AppController(ConfigStore* config, Logger* /*logger*/, I18n* i18n
                              CertificateStore* certificates,
                              LanDiscoveryController* lanDiscovery,
                              DeviceMergeController* deviceMerge, OcrBridge* ocr,
-                             CasClient* cas,
+                             CasClient* cas, NetworkScoreController* networkScore,
                              QObject* parent)
     : QObject(parent), m_config(config), m_i18n(i18n), m_auth(auth), m_logs(logs),
       m_session(session), m_localDevices(localDevices), m_network(network),
       m_diagnostics(diagnostics),
       m_events(events), m_portalDevices(portalDevices), m_account(account),
       m_certificates(certificates), m_lanDiscovery(lanDiscovery),
-      m_deviceMerge(deviceMerge), m_ocr(ocr), m_cas(cas) {
+      m_deviceMerge(deviceMerge), m_ocr(ocr), m_cas(cas),
+      m_networkScore(networkScore) {
     // 登出后清理自助门户会话，避免共享设备上的会话残留。
     connect(m_session, &SessionController::sessionCleared,
             m_portalDevices, &DeviceController::clearSession);
@@ -63,6 +65,7 @@ QObject* AppController::lanDiscovery() const { return m_lanDiscovery; }
 QObject* AppController::ocr() const { return m_ocr; }
 QObject* AppController::deviceMerge() const { return m_deviceMerge; }
 QObject* AppController::cas() const { return m_cas; }
+QObject* AppController::networkScore() const { return m_networkScore; }
 
 void AppController::applyTheme(int mode) {
     m_config->setThemeMode(mode);

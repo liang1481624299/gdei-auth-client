@@ -79,7 +79,7 @@ void SessionController::ensureConnected()
 
     // 在线态未知或离线：先做一次只读探测，再按结果决定是否恢复连接。
     connect(m_auth, &AuthController::probeFinished, this,
-            [this](bool online, QString) {
+            [this](bool online, qint64, QString) {
                 if (online) {
                     // 其实已在线：只开保活，不发上线请求。
                     setLoggedIn(true);

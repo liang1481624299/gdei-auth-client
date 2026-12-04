@@ -95,6 +95,7 @@ set(APP_SOURCES
     src/app/AccountController.cpp
     src/app/LocalDeviceController.cpp
     src/app/NetworkInfoController.cpp
+    src/app/NetworkScoreController.cpp
     src/app/DiagnosticsController.cpp
     src/app/SessionController.cpp
     src/app/EventBus.cpp
@@ -141,6 +142,7 @@ set(APP_HEADERS
     src/app/AccountController.hpp
     src/app/LocalDeviceController.hpp
     src/app/NetworkInfoController.hpp
+    src/app/NetworkScoreController.hpp
     src/app/DiagnosticsController.hpp
     src/app/SessionController.hpp
     src/app/AppEvent.hpp
