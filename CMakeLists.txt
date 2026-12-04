@@ -285,6 +285,7 @@ qt_add_qml_module(gdei-auth-client
         qml/desktop/theme/qmldir
         qml/desktop/state/qmldir
         qml/desktop/icons/activity.svg
+        qml/desktop/icons/auto.svg
         qml/desktop/icons/bell.svg
         qml/desktop/icons/check.svg
         qml/desktop/icons/chevronDown.svg
@@ -299,6 +300,7 @@ qt_add_qml_module(gdei-auth-client
         qml/desktop/icons/info.svg
         qml/desktop/icons/laptop.svg
         qml/desktop/icons/lock.svg
+        qml/desktop/icons/moon.svg
         qml/desktop/icons/phone.svg
         qml/desktop/icons/power.svg
         qml/desktop/icons/radar.svg
