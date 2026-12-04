@@ -29,6 +29,8 @@ Window {
         for (var i = 0; i < args.length; ++i) {
             if (args[i].indexOf("--scheme=") === 0) {
                 Theme.previewScheme = parseInt(args[i].substring(9), 10)
+            } else if (args[i].indexOf("--light-scheme=") === 0) {
+                Theme.previewLightScheme = parseInt(args[i].substring(15), 10)
             } else if (args[i].indexOf("--screen=") === 0) {
                 var screen = args[i].substring(9)
                 if (pagePaths[screen])

@@ -388,6 +388,25 @@ AppShell {
 
             SettingRow {
                 width: parent.width
+                title: "日间配色"
+                detail: "浅色模式下使用；五套方案即时生效。"
+                controlWidth: 400
+                visible: !Theme.isDark
+
+                SegmentedTabs {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    items: ["A 云白", "B 暖砂", "C 冷灰", "D 青瓷", "E 藕粉"]
+                    currentIndex: Theme.lightScheme
+                    onSelected: function (index) {
+                        if (root.hasBackend)
+                            app.applyLightScheme(index)
+                    }
+                }
+            }
+
+            SettingRow {
+                width: parent.width
                 title: "暗色配色"
                 detail: "深色模式下使用；五套方案即时生效。"
                 controlWidth: 370

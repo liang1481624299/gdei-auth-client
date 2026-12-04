@@ -103,6 +103,7 @@ public:
     // QML calls these methods only; validation and persistence stay in C++.
     Q_INVOKABLE void applyTheme(int mode);
     Q_INVOKABLE void applyDarkScheme(int scheme);
+    Q_INVOKABLE void applyLightScheme(int scheme);
     Q_INVOKABLE void setLoginUsername(const QString& value);
     Q_INVOKABLE void setLoginPassword(const QString& value);
     Q_INVOKABLE void setRememberPassword(bool enabled);
