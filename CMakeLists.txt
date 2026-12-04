@@ -428,11 +428,120 @@ set(_gc_deploy_script "")
 # 该宏的参数集合随 Qt 版本变化：6.4 旧宏不接受 OUTPUT_SCRIPT，6.5 尚不识别
 # MACOS_BUNDLE_POST_PROCESSING；且生成的脚本只在 cpack/install 阶段使用，CI 的
 # Configure/Build 并不依赖。旧版 Qt 直接跳过，运行时部署交由各平台 packaging/ 脚本。
+# Qt 6.12 移除了 qt_generate_deploy_qml_app_script，这里按旧宏的实现手工拼出等价
+# 部署脚本：先部署 QML 导入模块，再交给部署工具收编框架、插件与运行时依赖。
 if(COMMAND qt_generate_deploy_qml_app_script AND NOT ANDROID
    AND QT_VERSION_MAJOR EQUAL 6 AND QT_VERSION_MINOR GREATER_EQUAL 5)
     qt_generate_deploy_qml_app_script(
         TARGET gdei-auth-client
         OUTPUT_SCRIPT _gc_deploy_script)
+elseif(COMMAND qt_generate_deploy_script AND NOT ANDROID)
+    if(APPLE)
+        set(_gc_deploy_content [=[
+qt6_deploy_qml_imports(TARGET gdei-auth-client PLUGINS_FOUND _gc_qml_plugins)
+# 部分 Qt 安装（如 Homebrew）用软链提供 qmldir / QML 插件，直接复制会留下
+# 悬空链接；部署框架前按 qtpaths 查询到的安装目录解引用，保证 .app 自包含。
+execute_process(COMMAND "\${__QT_DEPLOY_TARGET_QT_PATHS_PATH}" --query QT_INSTALL_QML
+    OUTPUT_VARIABLE _gc_qml_root OUTPUT_STRIP_TRAILING_WHITESPACE)
+execute_process(COMMAND "\${__QT_DEPLOY_TARGET_QT_PATHS_PATH}" --query QT_INSTALL_PLUGINS
+    OUTPUT_VARIABLE _gc_plugins_root OUTPUT_STRIP_TRAILING_WHITESPACE)
+set(_gc_bundle "\${QT_DEPLOY_PREFIX}/gdei-auth-client.app")
+file(GLOB_RECURSE _gc_qml_all LIST_DIRECTORIES false "\${_gc_qml_root}/*")
+file(GLOB_RECURSE _gc_files LIST_DIRECTORIES false
+    "\${_gc_bundle}/Contents/Resources/qml/*"
+    "\${_gc_bundle}/Contents/PlugIns/*")
+foreach(_gc_file IN LISTS _gc_files)
+    # 解引用所有软链，而不只是当前已悬空的那些：Homebrew 的 QML 插件软链
+    # 在本机能解析、换一台没有 Qt 的机器就会断，且 codesign --deep 也不接受
+    # 指向包外的可执行文件。 / Dereference every symlink, not only dangling
+    # ones. A link that resolves here still breaks on a clean Mac.
+    if(NOT IS_SYMLINK "\${_gc_file}")
+        continue()
+    endif()
+    set(_gc_source "")
+    file(RELATIVE_PATH _gc_qml_rel "\${_gc_bundle}/Contents/Resources/qml" "\${_gc_file}")
+    file(RELATIVE_PATH _gc_plugin_rel "\${_gc_bundle}/Contents/PlugIns" "\${_gc_file}")
+    if(NOT _gc_qml_rel MATCHES "^[.][.]")
+        set(_gc_source "\${_gc_qml_root}/\${_gc_qml_rel}")
+    elseif(NOT _gc_plugin_rel MATCHES "^[.][.]")
+        set(_gc_source "\${_gc_plugins_root}/\${_gc_plugin_rel}")
+        if(NOT EXISTS "\${_gc_source}")
+            get_filename_component(_gc_name "\${_gc_file}" NAME)
+            foreach(_gc_candidate IN LISTS _gc_qml_all)
+                get_filename_component(_gc_candidate_name "\${_gc_candidate}" NAME)
+                if(_gc_candidate_name STREQUAL "\${_gc_name}")
+                    set(_gc_source "\${_gc_candidate}")
+                    break()
+                endif()
+            endforeach()
+        endif()
+    endif()
+    if(_gc_source AND EXISTS "\${_gc_source}")
+        get_filename_component(_gc_dir "\${_gc_file}" DIRECTORY)
+        file(REMOVE "\${_gc_file}")
+        file(COPY "\${_gc_source}" DESTINATION "\${_gc_dir}" FOLLOW_SYMLINK_CHAIN)
+    endif()
+endforeach()
+# macdeployqt 收到相对 .app 路径时会在部分步骤用错工作目录，插件复制/签名
+# 全部报错却仍以 0 退出；统一转成绝对路径，避免依赖调用方 cwd。
+# Pass absolute paths. With a relative bundle path macdeployqt can silently
+# fail to copy/sign plugins while still exiting 0.
+set(_gc_qml_plugins_abs "")
+foreach(_gc_plugin IN LISTS _gc_qml_plugins)
+    if(IS_ABSOLUTE "\${_gc_plugin}")
+        list(APPEND _gc_qml_plugins_abs "\${_gc_plugin}")
+    else()
+        list(APPEND _gc_qml_plugins_abs "\${QT_DEPLOY_PREFIX}/\${_gc_plugin}")
+    endif()
+endforeach()
+qt6_deploy_runtime_dependencies(
+    EXECUTABLE "\${_gc_bundle}"
+    ADDITIONAL_MODULES \${_gc_qml_plugins_abs}
+)
+# macdeployqt/strip/install_name_tool 会改写 Mach-O，令原 ad-hoc 签名失效；
+# arm64 macOS 在首次缺页时直接 SIGKILL（Code Signature Invalid），表现为
+# 登录后第一次 HTTPS 请求闪退。部署完成后必须整体重签并验证。
+# Re-sign after deployment. Otherwise arm64 macOS kills the app on the first
+# page-in of a modified binary (observed as a crash on the first HTTPS request).
+execute_process(
+    COMMAND /usr/bin/codesign --force --deep --sign - "\${_gc_bundle}"
+    RESULT_VARIABLE _gc_codesign_result
+    ERROR_VARIABLE _gc_codesign_error)
+if(NOT _gc_codesign_result EQUAL 0)
+    message(FATAL_ERROR "codesign failed for \${_gc_bundle}: \${_gc_codesign_error}")
+endif()
+file(GLOB _gc_tls_backends LIST_DIRECTORIES false
+    "\${_gc_bundle}/Contents/PlugIns/tls/libq*backend.dylib")
+if(NOT _gc_tls_backends)
+    message(FATAL_ERROR
+        "Qt deployment incomplete: no TLS backend under \${_gc_bundle}/Contents/PlugIns/tls")
+endif()
+if(NOT EXISTS "\${_gc_bundle}/Contents/PlugIns/platforms/libqcocoa.dylib")
+    message(FATAL_ERROR
+        "Qt deployment incomplete: missing Cocoa platform plugin in \${_gc_bundle}")
+endif()
+execute_process(
+    COMMAND /usr/bin/codesign --verify --deep --strict "\${_gc_bundle}"
+    RESULT_VARIABLE _gc_verify_result
+    ERROR_VARIABLE _gc_verify_error)
+if(NOT _gc_verify_result EQUAL 0)
+    message(FATAL_ERROR "codesign verification failed for \${_gc_bundle}: \${_gc_verify_error}")
+endif()
+]=])
+    else()
+        set(_gc_deploy_content [=[
+qt6_deploy_qml_imports(TARGET gdei-auth-client PLUGINS_FOUND _gc_qml_plugins)
+qt6_deploy_runtime_dependencies(
+    EXECUTABLE $<TARGET_FILE:gdei-auth-client>
+    ADDITIONAL_MODULES \${_gc_qml_plugins}
+    GENERATE_QT_CONF
+)]=])
+    endif()
+    qt_generate_deploy_script(
+        TARGET gdei-auth-client
+        NAME qml_app_deploy
+        OUTPUT_SCRIPT _gc_deploy_script
+        CONTENT "${_gc_deploy_content}")
 endif()
 
 # ---- 安装 / Install ----

@@ -30,22 +30,47 @@ Item {
         Row {
             spacing: 5
             anchors.verticalCenter: parent.verticalCenter
-            Icon { name: "shield"; iconSize: 12; tint: Theme.success; anchors.verticalCenter: parent.verticalCenter }
-            Txt { text: "安全连接"; size: Theme.textXs; tone: "success"; anchors.verticalCenter: parent.verticalCenter }
+            Icon {
+                name: "shield"
+                iconSize: 12
+                tint: typeof app !== "undefined" && app && app.auth.online
+                      ? Theme.success : Theme.muted
+                anchors.verticalCenter: parent.verticalCenter
+            }
+            Txt {
+                text: typeof app !== "undefined" && app && app.auth.online
+                      ? "安全连接" : "未连接"
+                size: Theme.textXs
+                tone: typeof app !== "undefined" && app && app.auth.online
+                      ? "success" : "muted"
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
 
         Row {
             spacing: 5
             anchors.verticalCenter: parent.verticalCenter
             Icon { name: "radar"; iconSize: 12; tint: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
-            Txt { text: "发现服务已启动"; size: Theme.textXs; tone: "muted"; anchors.verticalCenter: parent.verticalCenter }
+            Txt {
+                text: typeof app !== "undefined" && app && app.lanDiscovery.running
+                      ? "发现服务已启动" : "发现服务未启动"
+                size: Theme.textXs
+                tone: "muted"
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
 
         Row {
             spacing: 5
             anchors.verticalCenter: parent.verticalCenter
             Icon { name: "clock"; iconSize: 12; tint: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
-            Txt { text: "下次保活 13:48"; size: Theme.textXs; tone: "muted"; anchors.verticalCenter: parent.verticalCenter }
+            Txt {
+                text: typeof app !== "undefined" && app && app.auth.keepAliveRunning
+                      ? "自动保活运行中" : "自动保活未启动"
+                size: Theme.textXs
+                tone: "muted"
+                anchors.verticalCenter: parent.verticalCenter
+            }
         }
     }
 

@@ -24,14 +24,29 @@ echo "==> 编译 Build"
 cmake --build "$BUILD"
 
 echo "==> 部署 (macdeployqt 等效步骤由 CMake 自动完成)"
+# 在临时目录完成安装/部署：部分工作区挂载会让 install_name_tool 的
+# 临时文件 rename 失败，导致 Qt 框架仍指向 Homebrew 且签名失效。
+# Deploy in a temp dir first; some workspace mounts break the rename used by
+# install_name_tool, which leaves Homebrew paths and invalid signatures behind.
+STAGE="$(mktemp -d "${TMPDIR:-/tmp}/gdei-auth-client-install.XXXXXX")"
+trap 'rm -rf "$STAGE"' EXIT
 rm -rf "$PREFIX"
-cmake --install "$BUILD"
+cmake --install "$BUILD" --prefix "$STAGE"
 
-APP="$(find "$PREFIX" -maxdepth 2 -name 'gdei-auth-client.app' | head -1)"
-if [ -z "$APP" ]; then
-  echo "ERROR: gdei-auth-client.app not found under $PREFIX" >&2
+STAGED_APP="$(find "$STAGE" -maxdepth 2 -name 'gdei-auth-client.app' -print -quit)"
+if [ -z "$STAGED_APP" ]; then
+  echo "ERROR: gdei-auth-client.app not found under $STAGE" >&2
   exit 1
 fi
+
+mkdir -p "$PREFIX"
+ditto "$STAGED_APP" "$PREFIX/gdei-auth-client.app"
+APP="$PREFIX/gdei-auth-client.app"
+if [ ! -d "$APP" ]; then
+  echo "ERROR: failed to copy gdei-auth-client.app to $PREFIX" >&2
+  exit 1
+fi
+codesign --verify --deep --strict "$APP"
 
 echo "==> 制作 dmg"
 mkdir -p "$(dirname "$DMG")"

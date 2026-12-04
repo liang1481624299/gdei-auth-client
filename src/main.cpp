@@ -42,6 +42,7 @@
 #include "core/CasClient.hpp"
 #include "core/CertificateStore.hpp"
 #include "core/ConfigStore.hpp"
+#include "core/Constants.hpp"
 #include "core/LanAssetStore.hpp"
 #include "core/PortalClient.hpp"
 #include "core/I18n.hpp"
@@ -131,6 +132,7 @@ int main(int argc, char* argv[]) {
     gcStage(QStringLiteral("app created"));
     app.setApplicationName(QStringLiteral("gdei-connect"));
     app.setOrganizationName(QStringLiteral("GDEI"));
+    app.setApplicationVersion(gdei::constants::APP_VERSION);
     app.setWindowIcon(QIcon(QStringLiteral(":/GdeiConnect/qml/icons/app.png")));
 
     // 先注册内置字体，再设置全局字体与回退链；必须在 QML 加载前完成。
@@ -260,6 +262,19 @@ int main(int argc, char* argv[]) {
     QObject::connect(&auth, &AuthController::onlineChanged, &lanDiscovery, startIfWanted);
     QObject::connect(&session, &SessionController::loggedInChanged, &lanDiscovery, startIfWanted);
     QObject::connect(&network, &NetworkInfoController::campusChanged, &lanDiscovery, startIfWanted);
+
+    // 登录后拉取门户在线设备，首页与侧栏计数才能反映真实数据。
+    // Load portal devices after sign-in so the dashboard and sidebar show real counts.
+    auto loadPortalDevices = [&] {
+        if (!session.loggedIn())
+            return;
+        if (portalDevices.authenticated())
+            portalDevices.refreshDevices();
+        else
+            portalDevices.startSilentLogin();
+    };
+    QObject::connect(&session, &SessionController::loggedInChanged,
+                     &portalDevices, loadPortalDevices);
 
     AppController controller(&config, &logger, &i18n, &auth, &logs, &session,
                              &localDevices, &network, &diagnostics, &events,

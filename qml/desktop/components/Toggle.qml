@@ -8,6 +8,11 @@ Item {
 
     property bool checked: false
     property bool interactive: true
+    // 绑定外部真实状态时置 false：点击只发 userClicked，由调用方更新状态。
+    // Set false when checked is bound to real state; clicks only emit userClicked.
+    property bool autoToggle: true
+
+    signal userClicked()
 
     implicitWidth: 40
     implicitHeight: 24
@@ -45,6 +50,10 @@ Item {
         anchors.fill: parent
         enabled: root.interactive
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.checked = !root.checked
+        onClicked: {
+            if (root.autoToggle)
+                root.checked = !root.checked
+            root.userClicked()
+        }
     }
 }

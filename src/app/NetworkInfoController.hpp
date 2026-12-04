@@ -21,6 +21,11 @@ class NetworkInfoController : public QObject {
     Q_PROPERTY(QString localMac READ localMac NOTIFY localMacChanged)
     Q_PROPERTY(QString targetMac READ targetMac NOTIFY targetMacChanged)
     Q_PROPERTY(QString interfaceName READ interfaceName NOTIFY interfaceNameChanged)
+    // 系统友好名（可能等于内核名）；用于首页网卡卡片。
+    // OS-provided human name (may equal the kernel name); used by the dashboard NIC card.
+    Q_PROPERTY(QString interfaceHumanName READ interfaceHumanName NOTIFY interfaceNameChanged)
+    Q_PROPERTY(QString gateway READ gateway NOTIFY gatewayChanged)
+    Q_PROPERTY(QString dns READ dns NOTIFY dnsChanged)
     Q_PROPERTY(bool available READ available NOTIFY availableChanged)
     Q_PROPERTY(int subnetStatus READ subnetStatus NOTIFY subnetStatusChanged)
     Q_PROPERTY(QVariantList interfaces READ interfaces NOTIFY interfacesChanged)
@@ -49,6 +54,9 @@ public:
     QString localMac() const;
     QString targetMac() const;
     QString interfaceName() const;
+    QString interfaceHumanName() const;
+    QString gateway() const;
+    QString dns() const;
     bool available() const;
     int subnetStatus() const;
     QVariantList interfaces() const;
@@ -76,6 +84,8 @@ signals:
     void netmaskChanged();
     void localMacChanged();
     void interfaceNameChanged();
+    void gatewayChanged();
+    void dnsChanged();
     void availableChanged();
     void subnetStatusChanged();
     void targetMacChanged();
@@ -96,6 +106,9 @@ private:
     QString m_localMac;
     QString m_targetMac;
     QString m_interfaceName;
+    QString m_interfaceHumanName;
+    QString m_gateway;
+    QString m_dns;
     bool m_available = false;
     int m_subnetStatus = 0;
     QVariantList m_interfaces;

@@ -43,6 +43,9 @@ public:
     // 该 MAC 记住的名字（无记录返回空）/ Remembered name for the MAC, empty when unknown.
     QString nameForMac(const QString& mac) const;
     QVariantMap find(const QString& mac) const;
+    // 删除某台设备的历史档案；没有记录返回 false。
+    // Forget one device's ledger entry; false when the MAC is unknown.
+    bool remove(const QString& mac);
     bool save();
     int count() const { return m_assets.size(); }
 

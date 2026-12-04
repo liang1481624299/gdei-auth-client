@@ -52,6 +52,10 @@ class AppController : public QObject {
     // 统一身份认证（CAS）：登录后提供真实姓名 / 学号。
     // Unified identity (CAS): supplies the real name / student id after sign-in.
     Q_PROPERTY(QObject* cas READ cas CONSTANT)
+    // 运行期版本信息：设置页展示，避免在 QML 中写死版本号。
+    // Runtime version info so the settings page never hard-codes versions.
+    Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
+    Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
 
 public:
     AppController(ConfigStore* config, Logger* logger, I18n* i18n,
@@ -82,6 +86,8 @@ public:
     QObject* ocr() const;
     QObject* deviceMerge() const;
     QObject* cas() const;
+    QString appVersion() const;
+    QString qtVersion() const;
 
     // ── 设置门面 / Settings facade ──
     // QML 只调用门面方法；校验、内存状态与持久化统一在 C++ 完成。

@@ -422,6 +422,7 @@ void PortalClient::refreshStatus() {
         return;
     }
     m_probeBusy = true;
+    reply->setProperty("probeStartMs", QDateTime::currentMSecsSinceEpoch());
     reply->setProperty("action", "probe");
     connect(reply, &QNetworkReply::finished, this, &PortalClient::onProbeReply);
 }
@@ -506,6 +507,7 @@ void PortalClient::onLoginReply() {
             QNetworkRequest probeReq(QUrl(m_cfg->probeUrl()));
             probeReq.setTransferTimeout(m_cfg->probeTimeoutMs());
             QNetworkReply* probe = m_nam->get(probeReq);
+            probe->setProperty("probeStartMs", QDateTime::currentMSecsSinceEpoch());
             probe->setProperty("action", "emptyProbe");
             connect(probe, &QNetworkReply::finished, this, &PortalClient::onEmptyProbeReply);
             return;
@@ -580,6 +582,9 @@ void PortalClient::onProbeReply() {
     QNetworkReply* reply = qobject_cast<QNetworkReply*>(sender());
     m_probeBusy = false;
     if (!reply) return;
+    const qint64 started = reply->property("probeStartMs").toLongLong();
+    if (started > 0)
+        emit probeLatencyMeasured(static_cast<int>(QDateTime::currentMSecsSinceEpoch() - started));
     reply->deleteLater();
 
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -609,6 +614,9 @@ void PortalClient::onProbeReply() {
 void PortalClient::onEmptyProbeReply() {
     QNetworkReply* reply = qobject_cast<QNetworkReply*>(sender());
     if (!reply) return;
+    const qint64 started = reply->property("probeStartMs").toLongLong();
+    if (started > 0)
+        emit probeLatencyMeasured(static_cast<int>(QDateTime::currentMSecsSinceEpoch() - started));
     reply->deleteLater();
 
     const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();

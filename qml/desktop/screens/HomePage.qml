@@ -26,7 +26,133 @@ AppShell {
             var a = String(app.config.username || "")
             return a.length > 0 ? a : "同学"
         }
-        return AppState.userName
+        return "同学"
+    }
+
+    // ---- 真实数据快照（全部来自 C++ 控制器，无演示值） ----
+    readonly property var onlineDevices: root.hasBackend ? app.deviceMerge.onlineDevices : []
+    readonly property int onlineDeviceTotal: root.onlineDevices.length
+    readonly property var recentEvents: {
+        if (!root.hasBackend) return []
+        var count = app.eventModel.count
+        return app.eventModel.recent(4)
+    }
+    // 在线时长每秒刷新；onlineSinceMs 为本次在线会话的真实起点。
+    property double clockTick: 0
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: root.hasBackend && app.auth.online
+        onTriggered: root.clockTick = Date.now()
+    }
+
+    function durationText() {
+        var tick = root.clockTick
+        if (!root.hasBackend || !app.auth.online || app.auth.onlineSinceMs <= 0)
+            return "—"
+        var seconds = Math.max(0, Math.floor((Date.now() - app.auth.onlineSinceMs) / 1000))
+        var hours = Math.floor(seconds / 3600)
+        var minutes = Math.floor((seconds % 3600) / 60)
+        var secs = seconds % 60
+        return (hours < 10 ? "0" : "") + hours + ":"
+             + (minutes < 10 ? "0" : "") + minutes + ":"
+             + (secs < 10 ? "0" : "") + secs
+    }
+
+    function localized(key) {
+        if (!key) return ""
+        var text = root.hasBackend ? app.i18n.text(key) : key
+        return text && text.length > 0 ? text : key
+    }
+
+    // i18n 文案里的 %1..%n 由事件参数按序填充（事件参数均非敏感）。
+    function fillArguments(text, args) {
+        if (!args || !text) return text
+        var values = []
+        for (var key in args)
+            values.push(args[key])
+        for (var i = 0; i < values.length; ++i)
+            text = text.replace("%" + (i + 1), String(values[i]))
+        return text
+    }
+
+    function eventTitle(event) {
+        return root.localized(event.titleKey)
+    }
+
+    function eventDetail(event) {
+        return root.fillArguments(root.localized(event.messageKey), event.arguments)
+    }
+
+    function eventTime(event) {
+        var date = new Date(event.timestamp)
+        return isNaN(date.getTime()) ? "" : Qt.formatTime(date, "HH:mm")
+    }
+
+    function eventTone(event) {
+        if (event.level >= 2) return "gray"
+        if (event.source === "network") return "green"
+        if (event.source === "keepalive" || event.source === "device") return "blue"
+        return "gray"
+    }
+
+    function eventIcon(event) {
+        if (event.source === "network") return "wifi"
+        if (event.source === "keepalive") return "shield"
+        if (event.source === "device") return "laptop"
+        if (event.source === "config") return "gear"
+        return "power"
+    }
+
+    function deviceName(device) {
+        var name = String(device.name || "").trim()
+        if (name.length > 0) return name
+        name = String(device.deviceType || "").trim()
+        return name.length > 0 ? name : "未知设备"
+    }
+
+    function deviceSubtitle(device) {
+        var parts = []
+        var os = String(device.peerOs || device.os || "").trim()
+        var vendor = String(device.vendor || "").trim()
+        if (os.length > 0) parts.push(os)
+        if (vendor.length > 0 && vendor !== os) parts.push(vendor)
+        if (parts.length === 0) {
+            var type = String(device.deviceType || "").trim()
+            if (type.length > 0) parts.push(type)
+        }
+        return parts.length > 0 ? parts.join(" · ") : "门户在线设备"
+    }
+
+    function deviceIcon(device) {
+        var text = String(device.deviceType || "") + String(device.peerOs || "")
+                 + String(device.os || "")
+        return /iPhone|iPad|iOS|Android|手机|移动/i.test(text) ? "phone" : "laptop"
+    }
+
+    function isCurrentDevice(device) {
+        if (!root.hasBackend) return false
+        var mac = String(device.mac || "").toUpperCase()
+        var local = String(app.network.localMac || "").toUpperCase()
+        return mac.length > 0 && local.length > 0 && mac === local
+    }
+
+    function primaryNicName() {
+        if (!root.hasBackend) return "—"
+        var human = String(app.network.interfaceHumanName || "").trim()
+        var kernel = String(app.network.interfaceName || "").trim()
+        if (human.length > 0) return human
+        return kernel.length > 0 ? kernel : "—"
+    }
+
+    function primaryNicDetail() {
+        if (!root.hasBackend) return "—"
+        var human = String(app.network.interfaceHumanName || "").trim()
+        var kernel = String(app.network.interfaceName || "").trim()
+        if (kernel.length > 0 && human.length > 0 && kernel !== human)
+            return kernel
+        return app.network.routeBound ? "校园网出口已绑定" : "默认出站网卡"
     }
 
     // ==================== 页头 ====================
@@ -38,12 +164,20 @@ AppShell {
             anchors.left: parent.left
             anchors.top: parent.top
             title: "下午好，" + root.displayName
-            subtitle: "校园网与内网服务均运行正常，这里是今天的连接概况。"
+            subtitle: root.hasBackend && app.auth.online
+                      ? "校园网已连接，这里是本次连接的真实概况。"
+                      : "当前未连接校园网，登录后恢复外网访问。"
 
             Btn {
                 label: "刷新状态"
                 iconName: "refresh"
-                onClicked: toast.flash("状态已刷新，校园网连接正常")
+                onClicked: {
+                    if (root.hasBackend) {
+                        app.network.refresh()
+                        app.auth.refreshStatus()
+                    }
+                    toast.flash("正在刷新状态…")
+                }
             }
             Btn {
                 label: "下线"
@@ -90,7 +224,11 @@ AppShell {
                 y: 22
                 spacing: 9
 
-                StatusPill { label: "校园网已连接"; anchors.verticalCenter: parent.verticalCenter }
+                StatusPill {
+                    label: root.hasBackend && app.auth.online ? "校园网已连接" : "校园网未连接"
+                    variant: root.hasBackend && app.auth.online ? "success" : "danger"
+                    anchors.verticalCenter: parent.verticalCenter
+                }
                 Txt {
                     text: "Portal 认证 · 教育网"
                     size: Theme.textXs
@@ -117,7 +255,11 @@ AppShell {
                         weight: Font.DemiBold
                     }
                     Txt {
-                        text: "外网访问已放行，自动保活正在运行。"
+                        text: root.hasBackend && app.auth.online
+                              ? (app.auth.keepAliveRunning
+                                 ? "外网访问已放行，自动保活正在运行。"
+                                 : "外网访问已放行，自动保活未启动。")
+                              : "登录统一身份认证后恢复校园网连接。"
                         size: Theme.textSm
                         tone: "muted"
                     }
@@ -135,7 +277,7 @@ AppShell {
                         anchors.centerIn: parent
                         name: "wifi"
                         iconSize: 28
-                        tint: Theme.success
+                        tint: root.hasBackend && app.auth.online ? Theme.success : Theme.muted
                     }
                 }
             }
@@ -156,19 +298,29 @@ AppShell {
                         spacing: 2
                         anchors.verticalCenter: parent.verticalCenter
                         Txt { text: "在线时长"; size: Theme.textXs; tone: "muted" }
-                        Txt { text: AppState.onlineDuration; size: Theme.textSm; weight: Font.DemiBold }
+                        Txt { text: root.durationText(); size: Theme.textSm; weight: Font.DemiBold }
                     }
                     Column {
                         spacing: 2
                         anchors.verticalCenter: parent.verticalCenter
                         Txt { text: "本机地址"; size: Theme.textXs; tone: "muted" }
-                        Txt { text: AppState.ipAddress; size: Theme.textSm; weight: Font.DemiBold }
+                        Txt {
+                            text: root.hasBackend && app.network.sourceIp.length > 0
+                                  ? app.network.sourceIp : "—"
+                            size: Theme.textSm
+                            weight: Font.DemiBold
+                        }
                     }
                     Column {
                         spacing: 2
                         anchors.verticalCenter: parent.verticalCenter
                         Txt { text: "当前延迟"; size: Theme.textXs; tone: "muted" }
-                        Txt { text: AppState.latency; size: Theme.textSm; weight: Font.DemiBold }
+                        Txt {
+                            text: root.hasBackend && app.auth.latencyMs > 0
+                                  ? app.auth.latencyMs + " ms" : "—"
+                            size: Theme.textSm
+                            weight: Font.DemiBold
+                        }
                     }
                 }
 
@@ -208,7 +360,7 @@ AppShell {
                     height: 20
 
                     Txt {
-                        text: "今日网络评分"
+                        text: "网络评分"
                         size: Theme.textBase
                         weight: Font.DemiBold
                         anchors.verticalCenter: parent.verticalCenter
@@ -231,35 +383,19 @@ AppShell {
                         anchors.left: parent.left
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 2
-                        text: "98"
-                        size: Theme.textDisplay
+                        text: "—"
+                        size: Theme.textXl
                         weight: Font.DemiBold
                     }
                     Txt {
                         anchors.left: scoreNumber.right
                         anchors.leftMargin: 6
                         anchors.bottom: scoreNumber.bottom
-                        text: "/ 100"
+                        text: "暂无评分数据"
                         size: Theme.textXs
                         tone: "muted"
                     }
 
-                    Rectangle {
-                        anchors.right: parent.right
-                        anchors.bottom: scoreNumber.bottom
-                        width: gradeText.implicitWidth + 14
-                        height: 20
-                        radius: 5
-                        color: Theme.successSoft
-
-                        Txt {
-                            id: gradeText
-                            anchors.centerIn: parent
-                            text: "表现优秀"
-                            size: Theme.textXs
-                            color: Theme.success
-                        }
-                    }
                 }
 
                 Item { width: 1; height: 12 }
@@ -278,7 +414,7 @@ AppShell {
                                 width: (parent.width - 44) / 12
                                 height: 5
                                 radius: 2.5
-                                color: index >= 10 ? Theme.surface3 : Theme.scoreBar
+                                color: Theme.surface3
                             }
                         }
                     }
@@ -290,8 +426,20 @@ AppShell {
                     width: parent.width
                     height: 16
 
-                    Txt { anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter; text: "稳定连接 6 小时 18 分"; size: Theme.textXs; tone: "muted" }
-                    Txt { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; text: "0 次异常"; size: Theme.textXs; tone: "muted" }
+                    Txt {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "本次连接 " + root.durationText()
+                        size: Theme.textXs
+                        tone: "muted"
+                    }
+                    Txt {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: (root.hasBackend ? app.auth.probeFailureCount : 0) + " 次探测异常"
+                        size: Theme.textXs
+                        tone: "muted"
+                    }
                 }
             }
         }
@@ -316,8 +464,8 @@ AppShell {
 
                 SectionHead {
                     width: parent.width
-                title: "我的在线设备"
-                    count: "· 8 台"
+                    title: "我的在线设备"
+                    count: "· " + root.onlineDeviceTotal + " 台"
                     linkLabel: "管理全部设备"
                     onLinkClicked: root.navigationRequested("devices")
                 }
@@ -327,19 +475,24 @@ AppShell {
                     spacing: 12
 
                     Repeater {
-                        model: 3
+                        model: Math.min(3, root.onlineDeviceTotal)
 
                         delegate: DeviceCard {
                             width: (parent.width - 24) / 3
-                            title: AppState.devices[index].name
-                            subtitle: AppState.devices[index].detail
-                            ip: AppState.devices[index].ip
-                            duration: AppState.devices[index].up
-                            badgeText: index === 0 ? "当前设备" : "在线"
-                            trusted: index === 0
-                            iconName: AppState.devices[index].icon
+                            title: root.deviceName(root.onlineDevices[index])
+                            subtitle: root.deviceSubtitle(root.onlineDevices[index])
+                            ip: root.onlineDevices[index].ip.length > 0
+                                ? root.onlineDevices[index].ip
+                                : root.onlineDevices[index].mac
+                            duration: root.onlineDevices[index].duration.length > 0
+                                      ? root.onlineDevices[index].duration : "—"
+                            badgeText: root.isCurrentDevice(root.onlineDevices[index])
+                                       ? "当前设备" : "在线"
+                            trusted: root.isCurrentDevice(root.onlineDevices[index])
+                            iconName: root.deviceIcon(root.onlineDevices[index])
                             onClicked: {
                                 AppState.selectedDevice = index
+                                AppState.selectedDeviceMac = String(root.onlineDevices[index].mac || "")
                                 root.navigationRequested("device-detail")
                             }
                         }
@@ -353,7 +506,16 @@ AppShell {
                     Txt {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "另有 5 台设备在线"
+                        visible: root.onlineDeviceTotal > 3
+                        text: "另有 " + (root.onlineDeviceTotal - 3) + " 台设备在线"
+                        size: Theme.textXs
+                        tone: "muted"
+                    }
+                    Txt {
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: root.onlineDeviceTotal === 0
+                        text: "门户暂未返回在线设备"
                         size: Theme.textXs
                         tone: "muted"
                     }
@@ -363,7 +525,16 @@ AppShell {
                         anchors.leftMargin: 104
                         anchors.verticalCenter: parent.verticalCenter
                         label: "查看全部 →"
+                        visible: root.onlineDeviceTotal > 3
                         onClicked: root.navigationRequested("devices")
+                    }
+                    TextLink {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 120
+                        anchors.verticalCenter: parent.verticalCenter
+                        label: "刷新 →"
+                        visible: root.onlineDeviceTotal === 0
+                        onClicked: app.portalDevices.refreshDevices()
                     }
                 }
             }
@@ -411,15 +582,23 @@ AppShell {
                     }
 
                     Repeater {
-                        model: AppState.activities
+                        model: root.recentEvents.length > 0
+                               ? root.recentEvents
+                               : [{ titleKey: "", messageKey: "",
+                                    timestamp: 0, level: 0, source: "empty",
+                                    arguments: {} }]
 
                         delegate: ActivityRow {
                             width: activityColumn.width
-                            title: modelData.title
-                            detail: modelData.detail
-                            time: modelData.time
-                            tone: modelData.tone
-                            iconName: modelData.icon
+                            title: modelData.source === "empty"
+                                   ? "暂无动态" : root.eventTitle(modelData)
+                            detail: modelData.source === "empty"
+                                    ? "登录、保活与内网发现事件会实时显示在这里"
+                                    : root.eventDetail(modelData)
+                            time: modelData.source === "empty" ? "" : root.eventTime(modelData)
+                            tone: modelData.source === "empty" ? "gray" : root.eventTone(modelData)
+                            iconName: modelData.source === "empty"
+                                      ? "shield" : root.eventIcon(modelData)
                         }
                     }
                 }
@@ -459,14 +638,24 @@ AppShell {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 1
                         Txt { text: "内网发现"; size: Theme.textSm; weight: Font.DemiBold }
-                        Txt { text: "仅在校内二层局域网运行"; size: Theme.textXs; tone: "muted" }
+                        Txt {
+                            text: root.hasBackend && app.lanDiscovery.running
+                                  ? "发现服务运行中 · 仅校内二层局域网"
+                                  : "发现服务未运行"
+                            size: Theme.textXs
+                            tone: "muted"
+                        }
                     }
 
                     Toggle {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        checked: AppState.discoveryEnabled
-                        onCheckedChanged: AppState.discoveryEnabled = checked
+                        checked: root.hasBackend && app.lanDiscovery.running
+                        autoToggle: false
+                        onUserClicked: {
+                            if (root.hasBackend)
+                                app.lanDiscovery.toggle()
+                        }
                     }
                 }
 
@@ -482,9 +671,12 @@ AppShell {
 
                         Repeater {
                             model: [
-                                { value: "12",  label: "在线可信节点" },
-                                { value: "3",   label: "最近新增" },
-                                { value: "30s", label: "心跳间隔" }
+                                { value: String(root.hasBackend ? app.lanDiscovery.totalCount : 0),
+                                  label: "在线节点" },
+                                { value: String(root.hasBackend ? app.lanDiscovery.trustedCount : 0),
+                                  label: "可信节点" },
+                                { value: (root.hasBackend ? app.lanDiscovery.heartbeatIntervalSec : 0) + "s",
+                                  label: "心跳间隔" }
                             ]
 
                             delegate: Column {
@@ -501,8 +693,21 @@ AppShell {
                     x: 18
                     y: parent.height - 32
                     spacing: 5
-                    Icon { name: "shield"; iconSize: 12; tint: Theme.success; anchors.verticalCenter: parent.verticalCenter }
-                    Txt { text: "VPN 与隧道网段已自动隔离"; size: Theme.textXs; tone: "muted"; anchors.verticalCenter: parent.verticalCenter }
+                    Icon {
+                        name: "shield"
+                        iconSize: 12
+                        tint: root.hasBackend && app.lanDiscovery.running
+                              ? Theme.success : Theme.muted
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Txt {
+                        text: root.hasBackend && app.lanDiscovery.running
+                              ? "VPN 与隧道网段已自动隔离"
+                              : "启动后发现节点会实时出现在这里"
+                        size: Theme.textXs
+                        tone: "muted"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
                 }
             }
 
@@ -532,7 +737,10 @@ AppShell {
                     Badge {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        label: "校内 LAN"; variant: "blue"
+                        label: root.hasBackend && app.network.routeBound
+                               ? "校园网出口" : "默认出站网卡"
+                        variant: root.hasBackend && app.network.routeBound
+                                 ? "blue" : "neutral"
                     }
                 }
 
@@ -551,8 +759,16 @@ AppShell {
                     Column {
                         anchors.verticalCenter: parent.verticalCenter
                         spacing: 2
-                        Txt { text: "以太网 2"; size: Theme.textBase; weight: Font.DemiBold }
-                        Txt { text: "Realtek PCIe 2.5GbE"; size: Theme.textXs; tone: "muted" }
+                        Txt {
+                            text: root.primaryNicName()
+                            size: Theme.textBase
+                            weight: Font.DemiBold
+                        }
+                        Txt {
+                            text: root.primaryNicDetail()
+                            size: Theme.textXs
+                            tone: "muted"
+                        }
                     }
                 }
 
@@ -566,10 +782,30 @@ AppShell {
                     Rectangle { width: parent.width; height: 1; color: Theme.line }
                     Item { width: 1; height: 4 }
 
-                    InfoRow { width: parent.width; label: "IPv4 地址"; value: "10.16.24.108" }
-                    InfoRow { width: parent.width; label: "默认网关"; value: "10.16.24.1" }
-                    InfoRow { width: parent.width; label: "DNS"; value: "10.16.0.10" }
-                    InfoRow { width: parent.width; label: "连接质量"; value: "优秀 · 94%"; valueColor: Theme.success }
+                    InfoRow {
+                        width: parent.width
+                        label: "IPv4 地址"
+                        value: root.hasBackend && app.network.sourceIp.length > 0
+                               ? app.network.sourceIp : "—"
+                    }
+                    InfoRow {
+                        width: parent.width
+                        label: "默认网关"
+                        value: root.hasBackend && app.network.gateway.length > 0
+                               ? app.network.gateway : "—"
+                    }
+                    InfoRow {
+                        width: parent.width
+                        label: "DNS"
+                        value: root.hasBackend && app.network.dns.length > 0
+                               ? app.network.dns : "—"
+                    }
+                    InfoRow {
+                        width: parent.width
+                        label: "连接质量"
+                        value: "—"
+                        valueColor: Theme.muted
+                    }
                 }
 
                 Btn {
@@ -591,8 +827,9 @@ AppShell {
         message: "断开后将停止自动保活，本机外网访问可能受限。已发现的内网节点会保留在本机台账中，重新上线后可再次连接。"
         confirmText: "确认下线"
         onConfirmed: {
-            AppState.online = false
-            toast.flash("已下线 · 演示原型")
+            if (root.hasBackend)
+                app.session.logout()
+            toast.flash("正在断开校园网…")
         }
     }
 }

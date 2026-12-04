@@ -1,10 +1,11 @@
 import QtQuick
+import QtQuick.Controls
 import "../theme"
-import "../state"
 import "../components"
 
 // SettingsPage.qml — 设置 / Settings.
-// 对应 design/desktop/settings.html：左侧分组导航 + 右侧分组卡片 + 底部保存条。
+// 对应 design/desktop/settings.html：分组卡片 + 底部保存条。
+// 所有字段来自 ConfigStore；编辑先落在草稿属性，保存时统一校验并落盘。
 AppShell {
     id: root
 
@@ -15,7 +16,104 @@ AppShell {
 
     onNavigate: function (screen) { root.navigationRequested(screen) }
 
-    property string activeSection: "general"
+    readonly property bool hasBackend: typeof app !== "undefined" && app !== null
+
+    // ---- 草稿字段 / Draft values ----
+    property bool draftAutoLogin: false
+    property bool draftRememberPassword: false
+    property string draftHost: ""
+    property string draftKeepaliveMin: "120"
+    property string draftKeepaliveMax: "180"
+    property string draftOfflineFailThreshold: "3"
+    property string draftConnectTimeoutSec: "8"
+    property bool draftDiscoverAutoStart: true
+    property string draftDiscoverNickname: ""
+    property bool draftStrictCertificates: true
+    property bool draftOcrEnabled: true
+    property int draftThemeMode: 0
+    property int draftLang: 0
+    property string certMessage: ""
+
+    function syncFromConfig() {
+        if (!root.hasBackend)
+            return
+        root.draftAutoLogin = app.config.autoLogin
+        root.draftRememberPassword = app.config.rememberPassword
+        root.draftHost = app.config.host
+        root.draftKeepaliveMin = String(app.config.keepaliveMinSec)
+        root.draftKeepaliveMax = String(app.config.keepaliveMaxSec)
+        root.draftOfflineFailThreshold = String(app.config.offlineFailThreshold)
+        root.draftConnectTimeoutSec = String(Math.round(app.config.connectTimeoutMs / 1000))
+        root.draftDiscoverAutoStart = app.config.discoverAutoStart
+        root.draftDiscoverNickname = app.config.discoverNickname
+        root.draftStrictCertificates = !app.config.allowInsecureSsl
+        root.draftOcrEnabled = app.config.ocrEnabled
+        root.draftThemeMode = app.config.themeMode
+        root.draftLang = app.i18n.lang
+        hostInput.text = root.draftHost
+        minInput.text = root.draftKeepaliveMin
+        maxInput.text = root.draftKeepaliveMax
+        failInput.text = root.draftOfflineFailThreshold
+        timeoutInput.text = root.draftConnectTimeoutSec
+        nicknameInput.text = root.draftDiscoverNickname
+    }
+
+    function saveAll() {
+        if (!root.hasBackend) {
+            toast.flash("设置服务未就绪")
+            return
+        }
+        var min = parseInt(root.draftKeepaliveMin, 10)
+        var max = parseInt(root.draftKeepaliveMax, 10)
+        var fail = parseInt(root.draftOfflineFailThreshold, 10)
+        var timeout = parseInt(root.draftConnectTimeoutSec, 10)
+        if (!(min > 0) || !(max > 0) || !(fail > 0) || !(timeout > 0)) {
+            toast.flash("请填写大于 0 的整数")
+            return
+        }
+        if (min >= max) {
+            toast.flash("保活最小间隔必须小于最大间隔")
+            return
+        }
+        var host = String(root.draftHost).trim()
+        if (host.length === 0) {
+            toast.flash("门户地址不能为空")
+            return
+        }
+
+        app.setAutoLogin(root.draftAutoLogin)
+        app.setRememberPassword(root.draftRememberPassword)
+        app.config.setHost(host)
+        app.config.setDiscoverAutoStart(root.draftDiscoverAutoStart)
+        app.config.setDiscoverNickname(String(root.draftDiscoverNickname).trim())
+
+        var ok = app.saveAdvancedSettings({
+            "keepaliveMinSec": min,
+            "keepaliveMaxSec": max,
+            "offlineFailThreshold": fail,
+            "connectTimeoutMs": timeout * 1000
+        })
+        if (!app.setSkipCertificateCheck(!root.draftStrictCertificates))
+            ok = false
+        if (!app.setOcrEnabled(root.draftOcrEnabled))
+            ok = false
+        if (!app.config.save())
+            ok = false
+
+        if (ok) {
+            root.syncFromConfig()
+            toast.flash("设置已保存")
+        } else {
+            toast.flash("部分设置保存失败")
+        }
+    }
+
+    Component.onCompleted: root.syncFromConfig()
+
+    Connections {
+        target: root.hasBackend ? app.i18n : null
+        function onLangChanged() { root.draftLang = app.i18n.lang }
+    }
 
     // ==================== 页头 ====================
     Item {
@@ -30,17 +128,13 @@ AppShell {
 
             Btn {
                 label: "恢复默认"
-                onClicked: {
-                    AppState.resetAll()
-                    toast.flash("已恢复默认设置 · 演示原型")
-                }
+                onClicked: resetDialog.open()
             }
         }
     }
 
     Item { width: 1; height: 22 }
 
-    // ---- 分组卡片（左侧栏目导航已移除，内容占满整宽）----
     Column {
         width: parent.width
         spacing: 18
@@ -57,11 +151,11 @@ AppShell {
                 detail: "使用已保存的校园账号完成认证，并自动启动内网发现。"
 
                 Toggle {
-                    width: 40
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    checked: AppState.autoLogin
-                    onCheckedChanged: AppState.autoLogin = checked
+                    checked: root.draftAutoLogin
+                    autoToggle: false
+                    onUserClicked: root.draftAutoLogin = !root.draftAutoLogin
                 }
             }
 
@@ -69,26 +163,14 @@ AppShell {
                 width: parent.width
                 title: "记住校园网密码"
                 detail: "密码经系统安全存储加密后保存在本机。"
-
-                Toggle {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    checked: AppState.rememberPassword
-                    onCheckedChanged: AppState.rememberPassword = checked
-                }
-            }
-
-            SettingRow {
-                width: parent.width
-                title: "关闭窗口时最小化到托盘"
-                detail: "保持保活与发现服务在后台运行。"
                 last: true
 
                 Toggle {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    checked: AppState.minimizeToTray
-                    onCheckedChanged: AppState.minimizeToTray = checked
+                    checked: root.draftRememberPassword
+                    autoToggle: false
+                    onUserClicked: root.draftRememberPassword = !root.draftRememberPassword
                 }
             }
         }
@@ -103,7 +185,12 @@ AppShell {
                 width: parent.width
                 title: "门户地址"
                 detail: "默认使用学校统一认证门户。"
-                AppInput { anchors.fill: parent; text: AppState.host }
+                AppInput {
+                    id: hostInput
+                    anchors.fill: parent
+                    placeholderText: "nac.gdei.edu.cn"
+                    onTextEdited: root.draftHost = text
+                }
             }
 
             SettingRow {
@@ -117,9 +204,19 @@ AppShell {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
 
-                    AppInput { width: 78; text: String(AppState.keepAliveMin) }
+                    AppInput {
+                        id: minInput
+                        width: 78
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        onTextEdited: root.draftKeepaliveMin = text
+                    }
                     Txt { text: "至"; size: Theme.textSm; tone: "muted"; anchors.verticalCenter: parent.verticalCenter }
-                    AppInput { width: 78; text: String(AppState.keepAliveMax) }
+                    AppInput {
+                        id: maxInput
+                        width: 78
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        onTextEdited: root.draftKeepaliveMax = text
+                    }
                     Txt { text: "秒"; size: Theme.textSm; tone: "muted"; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
@@ -129,7 +226,13 @@ AppShell {
                 title: "离线判定"
                 detail: "连续探测失败达到此次数后判定为离线。"
                 controlWidth: 100
-                AppInput { anchors.fill: parent; text: String(AppState.offlineThreshold) }
+
+                AppInput {
+                    id: failInput
+                    anchors.fill: parent
+                    inputMethodHints: Qt.ImhDigitsOnly
+                    onTextEdited: root.draftOfflineFailThreshold = text
+                }
             }
 
             SettingRow {
@@ -144,7 +247,12 @@ AppShell {
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 8
 
-                    AppInput { width: 90; text: String(AppState.requestTimeout) }
+                    AppInput {
+                        id: timeoutInput
+                        width: 90
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        onTextEdited: root.draftConnectTimeoutSec = text
+                    }
                     Txt { text: "秒"; size: Theme.textSm; tone: "muted"; anchors.verticalCenter: parent.verticalCenter }
                 }
             }
@@ -164,8 +272,9 @@ AppShell {
                 Toggle {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    checked: AppState.autoStartDiscovery
-                    onCheckedChanged: AppState.autoStartDiscovery = checked
+                    checked: root.draftDiscoverAutoStart
+                    autoToggle: false
+                    onUserClicked: root.draftDiscoverAutoStart = !root.draftDiscoverAutoStart
                 }
             }
 
@@ -173,7 +282,12 @@ AppShell {
                 width: parent.width
                 title: "发现页昵称"
                 detail: "其他节点在内网发现中看到的名字。"
-                AppInput { anchors.fill: parent; text: AppState.userName }
+                AppInput {
+                    id: nicknameInput
+                    anchors.fill: parent
+                    placeholderText: "留空时显示设备名"
+                    onTextEdited: root.draftDiscoverNickname = text
+                }
             }
 
             SettingRow {
@@ -200,13 +314,14 @@ AppShell {
             SettingRow {
                 width: parent.width
                 title: "严格校验证书"
-                detail: "推荐保持开启。忽略证书错误会降低连接安全性。"
+                detail: "推荐保持开启。关闭后会接受无效证书，降低连接安全性。"
 
                 Toggle {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    checked: AppState.strictCertificates
-                    onCheckedChanged: AppState.strictCertificates = checked
+                    checked: root.draftStrictCertificates
+                    autoToggle: false
+                    onUserClicked: root.draftStrictCertificates = !root.draftStrictCertificates
                 }
             }
 
@@ -218,15 +333,18 @@ AppShell {
                 Toggle {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    checked: AppState.localOcr
-                    onCheckedChanged: AppState.localOcr = checked
+                    checked: root.draftOcrEnabled
+                    autoToggle: false
+                    onUserClicked: root.draftOcrEnabled = !root.draftOcrEnabled
                 }
             }
 
             SettingRow {
                 width: parent.width
                 title: "受信任的 CA 证书"
-                detail: "管理用户手动导入的证书信任锚。"
+                detail: root.hasBackend
+                        ? "已导入 " + app.certificates.certificates.length + " 张证书；仅追加信任，不放宽校验。"
+                        : "证书服务未就绪。"
                 controlWidth: 110
                 last: true
 
@@ -234,7 +352,11 @@ AppShell {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     label: "管理证书"
-                    onClicked: toast.flash("打开证书管理 · 演示原型")
+                    enabled: root.hasBackend
+                    onClicked: {
+                        root.certMessage = ""
+                        certDialog.open()
+                    }
                 }
             }
         }
@@ -255,9 +377,11 @@ AppShell {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     items: ["跟随系统", "浅色", "深色"]
-                    currentIndex: AppState.themeMode === "浅色" ? 1 : (AppState.themeMode === "深色" ? 2 : 0)
+                    currentIndex: root.draftThemeMode
                     onSelected: function (index) {
-                        AppState.themeMode = index === 1 ? "浅色" : (index === 2 ? "深色" : "跟随系统")
+                        root.draftThemeMode = index
+                        if (root.hasBackend)
+                            app.applyTheme(index)
                     }
                 }
             }
@@ -270,8 +394,15 @@ AppShell {
 
                 AppSelect {
                     anchors.fill: parent
-                    options: ["简体中文", "繁體中文", "English (UK)", "日本語"]
-                    selectedIndex: 0
+                    options: root.hasBackend
+                             ? app.i18n.languages.map(function (item) { return item.name })
+                             : ["简体中文", "繁體中文", "English", "日本語"]
+                    selectedIndex: root.draftLang
+                    onActivated: function (index) {
+                        root.draftLang = index
+                        if (root.hasBackend)
+                            app.i18n.setLang(index)
+                    }
                 }
             }
         }
@@ -290,7 +421,7 @@ AppShell {
                 Txt {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "0.3.3"
+                    text: root.hasBackend ? app.appVersion : "—"
                     size: Theme.textSm
                     weight: Font.Medium
                 }
@@ -304,7 +435,7 @@ AppShell {
                 Txt {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "6.8.3"
+                    text: root.hasBackend ? app.qtVersion : "—"
                     size: Theme.textSm
                     weight: Font.Medium
                 }
@@ -317,11 +448,12 @@ AppShell {
                 controlWidth: 130
                 last: true
 
-                Btn {
+                Txt {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    label: "查看许可证 ↗"
-                    onClicked: toast.flash("演示原型 · LGPL-3.0")
+                    text: "LGPL-3.0"
+                    size: Theme.textSm
+                    weight: Font.Medium
                 }
             }
         }
@@ -339,7 +471,7 @@ AppShell {
                 anchors.left: parent.left
                 anchors.leftMargin: 18
                 anchors.verticalCenter: parent.verticalCenter
-                text: "设置自动保存在本机"
+                text: "设置保存在本机；主题与语言立即生效"
                 size: Theme.textXs
                 tone: "muted"
             }
@@ -350,16 +482,183 @@ AppShell {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8
 
-                Btn { label: "取消" }
+                Btn {
+                    label: "取消"
+                    onClicked: {
+                        root.syncFromConfig()
+                        toast.flash("已还原未保存的修改")
+                    }
+                }
                 Btn {
                     label: "保存设置"
                     variant: "primary"
-                    onClicked: toast.flash("设置已保存 · 演示原型")
+                    onClicked: root.saveAll()
                 }
             }
         }
 
         Item { width: 1; height: 8 }
+    }
+
+    AppConfirm {
+        id: resetDialog
+        heading: "恢复默认设置？"
+        message: "将复位全部网络、保活、发现与外观选项，并清除已保存的校园网账号和密码。本地设备台账会保留。"
+        confirmText: "恢复默认"
+        destructive: true
+        onConfirmed: {
+            if (!root.hasBackend)
+                return
+            var ok = app.config.resetToDefaults()
+            app.i18n.setLang(0)
+            app.applyTheme(0)
+            root.syncFromConfig()
+            toast.flash(ok ? "已恢复默认设置" : "恢复默认设置失败")
+        }
+    }
+
+    Dialog {
+        id: certDialog
+
+        modal: true
+        width: 560
+        padding: 22
+        closePolicy: Popup.CloseOnEscape
+        anchors.centerIn: Overlay.overlay
+
+        Overlay.modal: Rectangle { color: "#520F121C" }
+
+        background: Rectangle {
+            radius: Theme.radiusLg
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.line
+        }
+
+        contentItem: Column {
+            width: 516
+            spacing: 10
+
+            Txt {
+                width: parent.width
+                text: "受信任的 CA 证书"
+                size: Theme.textLg
+                weight: Font.DemiBold
+            }
+
+            Txt {
+                width: parent.width
+                text: "导入的证书只作为额外信任锚，不会关闭证书校验。过期证书可以移除。"
+                size: Theme.textXs
+                tone: "muted"
+                wrapMode: Text.WordWrap
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 168
+                radius: Theme.radiusSm
+                color: Theme.surface2
+                border.width: 1
+                border.color: Theme.line
+
+                ListView {
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    clip: true
+                    spacing: 6
+                    model: root.hasBackend ? app.certificates.certificates : []
+
+                    delegate: Item {
+                        width: ListView.view.width
+                        height: 42
+
+                        Column {
+                            anchors.left: parent.left
+                            anchors.right: removeBtn.left
+                            anchors.rightMargin: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+
+                            Txt {
+                                width: parent.width
+                                text: modelData.subject
+                                size: Theme.textSm
+                                weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+                            Txt {
+                                width: parent.width
+                                text: (modelData.expired ? "已过期 · " : "") + modelData.notAfter
+                                size: Theme.textXs
+                                tone: modelData.expired ? "warning" : "muted"
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        Btn {
+                            id: removeBtn
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            label: "移除"
+                            onClicked: app.certificates.removeByFingerprint(modelData.fingerprint)
+                        }
+                    }
+                }
+
+                Txt {
+                    anchors.centerIn: parent
+                    visible: root.hasBackend && app.certificates.certificates.length === 0
+                    text: "尚未导入证书"
+                    size: Theme.textSm
+                    tone: "muted"
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8
+
+                AppInput {
+                    id: certPathInput
+                    width: parent.width - 88
+                    placeholderText: "PEM / DER 证书路径"
+                }
+                Btn {
+                    width: 80
+                    label: "导入"
+                    variant: "primary"
+                    onClicked: {
+                        var code = app.certificates.importFromPath(certPathInput.text.trim())
+                        root.certMessage = code === 0 ? "证书已导入"
+                                        : code === 1 ? "无法读取文件"
+                                        : code === 2 ? "不是有效证书"
+                                        : "写入证书失败"
+                        if (code === 0)
+                            certPathInput.text = ""
+                    }
+                }
+            }
+
+            Txt {
+                width: parent.width
+                text: root.certMessage
+                size: Theme.textXs
+                tone: "muted"
+                visible: root.certMessage.length > 0
+            }
+
+            Item {
+                width: parent.width
+                height: 6
+
+                Btn {
+                    anchors.right: parent.right
+                    label: "关闭"
+                    onClicked: certDialog.close()
+                }
+            }
+        }
     }
 
     Toast { id: toast }

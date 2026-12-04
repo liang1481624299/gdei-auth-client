@@ -53,6 +53,9 @@ signals:
     // 每次探测（无论在线态是否翻转）的结果，供保活状态机累计连续失败次数。
     // Per-probe result (regardless of state flip) for the keep-alive failure counter.
     void probeFinished(bool online, QString reason);
+    // 最近一次探测的端到端耗时（毫秒），供首页展示真实延迟。
+    // End-to-end latency of the latest probe, for the dashboard's real RTT.
+    void probeLatencyMeasured(int ms);
     // 结构化安全事件：因配置放行了证书错误（供事件总线使用）。
     // Structured security signal for the configured SSL bypass.
     void insecureSslSkipped(QString host);

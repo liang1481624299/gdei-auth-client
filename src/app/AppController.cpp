@@ -17,6 +17,8 @@
 #include "core/I18n.hpp"
 #include "core/Logger.hpp"
 
+#include <QCoreApplication>
+
 namespace gdei {
 
 AppController::AppController(ConfigStore* config, Logger* /*logger*/, I18n* i18n,
@@ -63,6 +65,14 @@ QObject* AppController::lanDiscovery() const { return m_lanDiscovery; }
 QObject* AppController::ocr() const { return m_ocr; }
 QObject* AppController::deviceMerge() const { return m_deviceMerge; }
 QObject* AppController::cas() const { return m_cas; }
+
+QString AppController::appVersion() const {
+    return QCoreApplication::applicationVersion();
+}
+
+QString AppController::qtVersion() const {
+    return QString::fromLatin1(qVersion());
+}
 
 void AppController::applyTheme(int mode) {
     m_config->setThemeMode(mode);
