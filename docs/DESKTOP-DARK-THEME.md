@@ -375,6 +375,7 @@ readonly property color surface: isDark ? _pal.surface : "#FFFFFF"
 - 浅色端保持现有 37 个颜色不变；方案选择只影响暗色。
 - 方案持久化：`ConfigStore` 增加 `darkScheme`（0–4）与 `dark_scheme` 键，`AppController::applyDarkScheme` 负责写盘；设置页「暗色配色」用 5 段 `SegmentedTabs`（A 暖石墨 / B 冷岩灰 / C 纯黑 / D 深海蓝 / E 靛夜），仅深色模式显示，选择即生效并保存。
 - 主题持久化沿用 `theme_mode` 与 `AppController::applyTheme`；设置页三段控件直接绑定 `Theme.mode`。
+- 顶栏右侧另有「跟随系统 → 浅色 → 深色」三态图标按钮，与设置页共用 `applyTheme`，图标随当前模式切换（auto / sun / moon）。
 - 切换主题/方案时给大面积的 `color` / `border.color` 加 `Behavior on color { ColorAnimation { duration: Theme.dur } }`（现有组件多数已有），避免整窗闪白。
 - 独立出图（`qml.exe qml/Main.qml`）没有 `app` 上下文：`Main.qml` 已支持 `--dark`、`--scheme=N`、`--screen=<route>` 三个预览参数，配合 `--grab=` 逐方案截图走查。
 

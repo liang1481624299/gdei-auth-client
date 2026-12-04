@@ -40,6 +40,12 @@ Item {
             onOpenCommandPalette: commandPalette.open()
             onOpenLogs: root.navigate("logs")
             onOpenDiagnostics: root.navigate("diagnostics")
+            onThemeModeRequested: function (mode) {
+                if (Theme.hasBackend)
+                    app.applyTheme(mode)
+                else
+                    Theme.previewMode = mode
+            }
         }
 
         AppStatusbar {

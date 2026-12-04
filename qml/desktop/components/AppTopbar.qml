@@ -1,8 +1,9 @@
 import QtQuick
+import QtQuick.Controls
 import "../theme"
 
 // AppTopbar.qml — 顶部栏 / Top bar.
-// 对应 components/app-topbar.html：64 高，面包屑在左，搜索与图标在右，右侧空出 158 给窗口按钮。
+// 对应 components/app-topbar.html：64 高，面包屑在左，搜索与图标在右。
 Item {
     id: root
 
@@ -12,9 +13,18 @@ Item {
     signal openCommandPalette()
     signal openLogs()
     signal openDiagnostics()
+    // 请求切换外观：0 跟随系统 / 1 浅色 / 2 深色。
+    // Request an appearance change: 0 system / 1 light / 2 dark.
+    signal themeModeRequested(int mode)
 
     implicitHeight: Theme.topbarHeight
     height: Theme.topbarHeight
+
+    readonly property int themeMode: Theme.mode
+    readonly property string themeIcon: themeMode === 1 ? "sun"
+                                        : themeMode === 2 ? "moon" : "auto"
+    readonly property string themeLabel: themeMode === 1 ? "浅色模式"
+                                        : themeMode === 2 ? "深色模式" : "跟随系统"
 
     Rectangle {
         anchors.fill: parent
@@ -130,12 +140,28 @@ Item {
 
     IconBtn {
         id: helpBtn
-        anchors.right: parent.right
-        anchors.rightMargin: 158
+        anchors.right: themeBtn.left
+        anchors.rightMargin: 8
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 15
         iconName: "help"
         iconSize: 18
         onClicked: root.openDiagnostics()
+    }
+
+    // ---- 外观切换 / Appearance cycle: system → light → dark ----
+    IconBtn {
+        id: themeBtn
+        anchors.right: parent.right
+        anchors.rightMargin: 28
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 15
+        iconName: root.themeIcon
+        iconSize: 18
+        onClicked: root.themeModeRequested((root.themeMode + 1) % 3)
+
+        ToolTip.visible: hovered
+        ToolTip.delay: 400
+        ToolTip.text: root.themeLabel
     }
 }
