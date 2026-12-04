@@ -353,13 +353,26 @@ AppShell {
         }
 
         // ---- 评分卡 / Score card ----
+        // 数值全部来自 app.networkScore（方案 A：可用性/延迟/丢包/抖动）。
+        // 无后端（独立 QML 预览）时显示占位符，绝不回落到假分数。
         Rectangle {
+            id: scoreCard
             width: parent.width - heroCard.width - 16
             height: 208
             radius: Theme.radius
             color: Theme.surface
             border.width: 1
             border.color: Theme.line
+
+            readonly property int filledSegments: root.hasBackend
+                ? Math.max(0, Math.min(12, Math.round(app.networkScore.score / 100 * 12))) : 0
+            readonly property string gradeTone: root.hasBackend ? app.networkScore.tone : "muted"
+            readonly property color gradeFg: gradeTone === "success" ? Theme.success
+                : gradeTone === "warning" ? Theme.warning
+                : gradeTone === "danger" ? Theme.danger : Theme.muted
+            readonly property color gradeBg: gradeTone === "success" ? Theme.successSoft
+                : gradeTone === "warning" ? Theme.warningSoft
+                : gradeTone === "danger" ? Theme.dangerSoft : Theme.surface2
 
             Column {
                 x: 20
@@ -395,7 +408,7 @@ AppShell {
                         anchors.left: parent.left
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 2
-                        text: "—"
+                        text: root.hasBackend ? String(app.networkScore.score) : "—"
                         size: Theme.textXl
                         weight: Font.DemiBold
                     }
@@ -403,11 +416,27 @@ AppShell {
                         anchors.left: scoreNumber.right
                         anchors.leftMargin: 6
                         anchors.bottom: scoreNumber.bottom
-                        text: "暂无评分数据"
+                        text: root.hasBackend ? "/ 100" : "暂无评分数据"
                         size: Theme.textXs
                         tone: "muted"
                     }
 
+                    Rectangle {
+                        anchors.right: parent.right
+                        anchors.bottom: scoreNumber.bottom
+                        width: gradeText.implicitWidth + 14
+                        height: 20
+                        radius: 5
+                        color: scoreCard.gradeBg
+
+                        Txt {
+                            id: gradeText
+                            anchors.centerIn: parent
+                            text: root.hasBackend ? app.networkScore.grade : "—"
+                            size: Theme.textXs
+                            color: scoreCard.gradeFg
+                        }
+                    }
                 }
 
                 Item { width: 1; height: 12 }
@@ -426,7 +455,7 @@ AppShell {
                                 width: (parent.width - 44) / 12
                                 height: 5
                                 radius: 2.5
-                                color: Theme.surface3
+                                color: index < scoreCard.filledSegments ? Theme.scoreBar : Theme.surface3
                             }
                         }
                     }
@@ -441,14 +470,18 @@ AppShell {
                     Txt {
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "本次连接 " + root.durationText()
+                        text: root.hasBackend
+                              ? app.networkScore.onlineDurationText
+                              : "本次连接 " + root.durationText()
                         size: Theme.textXs
                         tone: "muted"
                     }
                     Txt {
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
-                        text: (root.hasBackend ? app.auth.probeFailureCount : 0) + " 次探测异常"
+                        text: root.hasBackend
+                              ? app.networkScore.anomalyCount + " 次异常"
+                              : "0 次探测异常"
                         size: Theme.textXs
                         tone: "muted"
                     }

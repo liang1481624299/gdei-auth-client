@@ -26,6 +26,7 @@ class LanDiscoveryController;
 class DeviceMergeController;
 class OcrBridge;
 class CasClient;
+class NetworkScoreController;
 
 class AppController : public QObject {
     Q_OBJECT
@@ -59,6 +60,9 @@ class AppController : public QObject {
     // 当前平台的凭据保护方式，凭据说明文案据此生成。
     // Platform credential-protection label used by account copy.
     Q_PROPERTY(QString secretBackend READ secretBackend CONSTANT)
+    // 今日网络评分（方案 A）：由保活探测采样聚合，首页控制台绑定它。
+    // Today's network score (scheme A), aggregated from keep-alive probe samples.
+    Q_PROPERTY(QObject* networkScore READ networkScore CONSTANT)
 
 public:
     AppController(ConfigStore* config, Logger* logger, I18n* i18n,
@@ -69,7 +73,7 @@ public:
                   DeviceController* portalDevices, AccountController* account,
                   CertificateStore* certificates, LanDiscoveryController* lanDiscovery,
                   DeviceMergeController* deviceMerge, OcrBridge* ocr,
-                  CasClient* cas,
+                  CasClient* cas, NetworkScoreController* networkScore,
                   QObject* parent = nullptr);
 
     QObject* config() const;
@@ -92,6 +96,7 @@ public:
     QString appVersion() const;
     QString qtVersion() const;
     QString secretBackend() const;
+    QObject* networkScore() const;
 
     // ── 设置门面 / Settings facade ──
     // QML 只调用门面方法；校验、内存状态与持久化统一在 C++ 完成。
@@ -130,6 +135,7 @@ private:
     DeviceMergeController* m_deviceMerge;
     OcrBridge* m_ocr;
     CasClient* m_cas;
+    NetworkScoreController* m_networkScore;
 };
 
 } // namespace gdei

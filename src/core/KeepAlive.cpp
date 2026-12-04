@@ -78,7 +78,7 @@ void KeepAlive::onTick() {
     m_portal->refreshStatus();
 }
 
-void KeepAlive::onProbeResult(bool online, QString /*reason*/) {
+void KeepAlive::onProbeResult(bool online, qint64 /*rttMs*/, QString /*reason*/) {
     if (!m_running) return;
     // 探测结束即安排下一次，保持原有随机间隔，避免 Nginx 403 限流。
     // Schedule the next probe after each result, preserving the random interval.
