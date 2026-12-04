@@ -2,7 +2,7 @@
 # Single-source, single CMake build. Fixed Qt6, C++20, Qt Quick/QML.
 # 单一源码、单一 CMake；固定 Qt6，不维护 Qt5 分支。
 cmake_minimum_required(VERSION 3.16)
-project(gdei-auth-client LANGUAGES CXX)
+project(gdei-auth-client VERSION 0.3.3 LANGUAGES CXX)
 
 # ---- 标准 / Language standard ----
 set(CMAKE_CXX_STANDARD 20)
@@ -171,7 +171,9 @@ endif()
 # assets/app.iconset 用 iconutil 生成并放入 Contents/Resources。
 if(APPLE)
     set_target_properties(gdei-auth-client PROPERTIES
-        MACOSX_BUNDLE_ICON_FILE app.icns)
+        MACOSX_BUNDLE_ICON_FILE app.icns
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}")
 endif()
 
 # ---- QML 模块 / QML module ----
@@ -550,6 +552,12 @@ install(TARGETS gdei-auth-client
     RUNTIME DESTINATION bin
     LIBRARY DESTINATION lib
 )
+# OCR 侧车脚本随 macOS .app 一起分发；Python 运行时与 ddddocr 仍需本机自备。
+# Bundle the OCR sidecar script into the macOS .app; Python and ddddocr stay local.
+if(APPLE)
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/scripts/python/"
+        DESTINATION "gdei-auth-client.app/Contents/scripts/python")
+endif()
 if(_gc_deploy_script)
     install(SCRIPT "${_gc_deploy_script}")
 endif()

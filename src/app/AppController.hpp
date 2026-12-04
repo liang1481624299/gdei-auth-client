@@ -56,6 +56,9 @@ class AppController : public QObject {
     // Runtime version info so the settings page never hard-codes versions.
     Q_PROPERTY(QString appVersion READ appVersion CONSTANT)
     Q_PROPERTY(QString qtVersion READ qtVersion CONSTANT)
+    // 当前平台的凭据保护方式，凭据说明文案据此生成。
+    // Platform credential-protection label used by account copy.
+    Q_PROPERTY(QString secretBackend READ secretBackend CONSTANT)
 
 public:
     AppController(ConfigStore* config, Logger* logger, I18n* i18n,
@@ -88,6 +91,7 @@ public:
     QObject* cas() const;
     QString appVersion() const;
     QString qtVersion() const;
+    QString secretBackend() const;
 
     // ── 设置门面 / Settings facade ──
     // QML 只调用门面方法；校验、内存状态与持久化统一在 C++ 完成。

@@ -323,7 +323,7 @@ AppShell {
                         id: nicknameInput
                         anchors.fill: parent
                         text: root.hasBackend ? app.lanDiscovery.nickname : ""
-                        placeholderText: "最多 32 个字符"
+                        placeholderText: "最多 24 个字符"
                         onEditingFinished: root.saveNickname(text)
                     }
                 }

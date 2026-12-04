@@ -256,12 +256,16 @@ int main(int argc, char* argv[]) {
         // or a tunnel-only adapter set keeps the engine stopped.
         if (!network.hasEligibleLanNic())
             return;
-        if (auth.online() || session.loggedIn())
+        // 统一身份认证成功也代表用户已登录：即使 captive 在线态尚未刷新，
+        // 也应按“上线后自动开始发现”启动内网发现。
+        if (auth.online() || session.loggedIn() || casClient.authenticated())
             lanDiscovery.start();
     };
     QObject::connect(&auth, &AuthController::onlineChanged, &lanDiscovery, startIfWanted);
     QObject::connect(&session, &SessionController::loggedInChanged, &lanDiscovery, startIfWanted);
     QObject::connect(&network, &NetworkInfoController::campusChanged, &lanDiscovery, startIfWanted);
+    QObject::connect(&casClient, &CasClient::authenticatedChanged,
+                     &lanDiscovery, startIfWanted);
 
     // 登录后拉取门户在线设备，首页与侧栏计数才能反映真实数据。
     // Load portal devices after sign-in so the dashboard and sidebar show real counts.

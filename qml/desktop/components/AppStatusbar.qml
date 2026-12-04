@@ -81,6 +81,10 @@ Item {
         spacing: 16
 
         Txt { text: "局域网模式"; size: Theme.textXs; tone: "muted" }
-        Txt { text: "v0.3.3"; size: Theme.textXs; tone: "muted" }
+        Txt {
+            text: typeof app !== "undefined" && app ? "v" + app.appVersion : "—"
+            size: Theme.textXs
+            tone: "muted"
+        }
     }
 }

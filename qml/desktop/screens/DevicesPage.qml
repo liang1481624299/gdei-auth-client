@@ -25,6 +25,16 @@ AppShell {
     readonly property int historyCount: root.hasBackend ? app.deviceMerge.historyCount : 0
     readonly property int totalCount: root.allDevices.length
     readonly property int untrustedCount: Math.max(0, root.totalCount - root.trustedCount)
+    readonly property bool portalAuthenticated: root.hasBackend && app.portalDevices.authenticated
+    readonly property bool portalBusy: root.hasBackend && app.portalDevices.busy
+    readonly property bool portalSilent: root.hasBackend && app.portalDevices.silentActive
+    readonly property bool portalNeedsManual: root.hasBackend && app.portalDevices.needsManual
+    readonly property string portalMessage: root.hasBackend ? app.portalDevices.lastMessage : ""
+    // 后台握手进行中：只展示骨架，不下“没有设备”的结论。
+    readonly property bool portalPending: root.hasBackend && !root.portalAuthenticated
+                                          && (root.portalSilent || root.portalBusy)
+    readonly property bool portalUnavailable: root.hasBackend && !root.portalAuthenticated
+                                              && !root.portalPending
 
     readonly property var visibleDevices: {
         var out = []
@@ -104,10 +114,61 @@ AppShell {
         if (!root.hasBackend) return
         if (app.portalDevices.authenticated)
             app.portalDevices.refreshDevices()
-        else
+        else if (app.portalDevices.needsManual) {
+            if (!app.portalDevices.captchaImage && !app.portalDevices.busy)
+                app.portalDevices.fetchCaptcha()
+        } else {
             app.portalDevices.startSilentLogin()
+            if (!app.portalDevices.captchaImage && !app.portalDevices.busy)
+                app.portalDevices.fetchCaptcha()
+        }
         app.deviceMerge.refresh()
         toast.flash("正在刷新设备…")
+    }
+
+    function submitPortalCode() {
+        if (!root.hasBackend)
+            return
+        var code = portalCodeInput.text.trim()
+        if (code.length === 0) {
+            toast.flash("请输入验证码")
+            portalCodeInput.forceActiveFocus()
+            return
+        }
+        app.portalDevices.loginWithCode(code)
+    }
+
+    Component.onCompleted: {
+        // 进入设备页即尝试连接 8080 自助门户；失败后卡片会给出验证码兜底。
+        if (root.hasBackend && !app.portalDevices.authenticated)
+            app.portalDevices.startSilentLogin()
+    }
+
+    Connections {
+        target: root.hasBackend ? app.portalDevices : null
+
+        function onNeedsManualChanged() {
+            if (app.portalDevices.needsManual
+                    && app.portalDevices.captchaImage.length === 0
+                    && !app.portalDevices.busy)
+                app.portalDevices.fetchCaptcha()
+        }
+
+        function onAuthenticatedChanged() {
+            if (app.portalDevices.authenticated) {
+                portalCodeInput.text = ""
+                app.deviceMerge.refresh()
+                toast.flash("设备门户已连接")
+            }
+        }
+
+        function onLoginFinished(ok, message) {
+            if (ok) {
+                portalCodeInput.text = ""
+            } else if (message.length > 0) {
+                toast.flash(message)
+            }
+        }
     }
 
     // ==================== 页头 ====================
@@ -222,6 +283,185 @@ AppShell {
     }
 
     Item { width: 1; height: 14 }
+
+    // ==================== 设备门户登录 ====================
+    // 8080 自助门户与 CAS / 校园网认证是两套独立会话；未连接时在这里静默尝试，
+    // OCR 不可用则展示验证码登录，不阻塞内网发现与本机台账。
+    Rectangle {
+        width: parent.width
+        height: portalColumn.implicitHeight + 32
+        radius: Theme.radius
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.line
+        visible: root.hasBackend && !root.portalAuthenticated
+
+        Column {
+            id: portalColumn
+            x: 18
+            y: 16
+            width: parent.width - 36
+            spacing: 10
+
+            Item {
+                width: parent.width
+                height: 24
+
+                Row {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 8
+
+                    Icon {
+                        name: "shield"
+                        iconSize: 16
+                        tint: Theme.brand
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Txt {
+                        text: "设备门户"
+                        size: Theme.textSm
+                        weight: Font.DemiBold
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    StatusPill {
+                        label: root.portalSilent || root.portalBusy ? "连接中"
+                             : root.portalNeedsManual ? "需要验证码" : "未连接"
+                        variant: root.portalSilent || root.portalBusy ? "neutral"
+                               : root.portalNeedsManual ? "warning" : "neutral"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+
+                Btn {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    label: root.portalSilent || root.portalBusy ? "正在连接…" : "重试"
+                    enabled: !root.portalSilent && !root.portalBusy
+                    onClicked: root.refreshDevices()
+                }
+            }
+
+            Txt {
+                width: parent.width
+                text: root.portalSilent
+                      ? "正在后台连接自助门户，尝试自动识别验证码…"
+                      : root.portalNeedsManual
+                        ? "请输入验证码完成门户登录；内网发现与本机台账不受影响。"
+                        : "尚未连接自助门户，登录后可读取该账号的在线、绑定与历史终端。"
+                size: Theme.textXs
+                tone: "muted"
+                wrapMode: Text.WordWrap
+            }
+
+            Row {
+                width: parent.width
+                spacing: 10
+                visible: root.portalNeedsManual && !root.portalSilent
+
+                Rectangle {
+                    width: 132
+                    height: 44
+                    radius: Theme.radiusSm
+                    color: Theme.surface2
+                    border.width: 1
+                    border.color: Theme.line
+
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 3
+                        source: root.hasBackend ? app.portalDevices.captchaImage : ""
+                        fillMode: Image.PreserveAspectFit
+                        cache: false
+                    }
+
+                    Txt {
+                        anchors.centerIn: parent
+                        visible: !root.hasBackend || app.portalDevices.captchaImage.length === 0
+                        text: root.portalBusy ? "加载中…" : "无验证码"
+                        size: Theme.textXs
+                        tone: "muted"
+                    }
+                }
+
+                AppInput {
+                    id: portalCodeInput
+                    width: 140
+                    anchors.verticalCenter: parent.verticalCenter
+                    placeholderText: "验证码"
+                    enabled: !root.portalBusy
+                    Keys.onReturnPressed: root.submitPortalCode()
+                }
+
+                Btn {
+                    label: "登录"
+                    variant: "primary"
+                    anchors.verticalCenter: parent.verticalCenter
+                    enabled: !root.portalBusy
+                    onClicked: root.submitPortalCode()
+                }
+
+                Btn {
+                    label: "换一张"
+                    anchors.verticalCenter: parent.verticalCenter
+                    enabled: !root.portalBusy
+                    onClicked: app.portalDevices.fetchCaptcha()
+                }
+            }
+
+            Txt {
+                width: parent.width
+                text: root.portalMessage
+                size: Theme.textXs
+                tone: "danger"
+                wrapMode: Text.WordWrap
+                visible: root.portalMessage.length > 0
+            }
+        }
+    }
+
+    Item { width: 1; height: root.hasBackend && !root.portalAuthenticated ? 14 : 0 }
+
+    // ==================== 门户握手骨架 ====================
+    Rectangle {
+        width: parent.width
+        height: 190
+        radius: Theme.radius
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.line
+        visible: root.portalPending && root.visibleDevices.length === 0
+
+        Column {
+            x: 18
+            y: 18
+            width: parent.width - 36
+            spacing: 12
+
+            Txt {
+                text: "正在连接设备门户…"
+                size: Theme.textSm
+                weight: Font.Medium
+            }
+            Txt {
+                width: parent.width
+                text: "正在后台读取该账号的在线、绑定与历史终端。"
+                size: Theme.textXs
+                tone: "muted"
+            }
+
+            Repeater {
+                model: 3
+
+                delegate: Rectangle {
+                    width: parent.width
+                    height: 32
+                    radius: Theme.radiusSm
+                    color: Theme.surface2
+                }
+            }
+        }
+    }
 
     // ==================== 表格 ====================
     Rectangle {
@@ -376,13 +616,17 @@ AppShell {
     EmptyState {
         width: parent.width
         height: 220
-        visible: root.visibleDevices.length === 0
-        iconName: "laptop"
-        title: root.filterMode === "all" ? "这里还没有设备" : "没有符合条件的设备"
-        detail: root.filterMode === "all"
-                ? "门户设备需要单独登录后才能读取；内网发现到的节点会自动合并到这里。"
-                : "换个筛选条件或清空搜索关键词再试。"
-        actionLabel: "刷新设备"
+        visible: root.visibleDevices.length === 0 && !root.portalPending
+        iconName: root.filterMode !== "all" ? "laptop"
+                  : root.portalUnavailable ? "shield" : "laptop"
+        title: root.filterMode !== "all" ? "没有符合条件的设备"
+               : root.portalUnavailable ? "设备门户尚未连接" : "这里还没有设备"
+        detail: root.filterMode !== "all"
+                ? "换个筛选条件或清空搜索关键词再试。"
+                : root.portalUnavailable
+                  ? "完成上方验证码登录后，这里会显示该账号的在线、绑定与历史终端；内网发现的节点也会自动合并。"
+                  : "内网发现到的节点会自动合并到这里；门户暂未返回该账号的设备。"
+        actionLabel: root.portalUnavailable ? "重新连接" : "刷新设备"
         onActionClicked: root.refreshDevices()
     }
 

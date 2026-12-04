@@ -66,6 +66,17 @@ AppShell {
         return text && text.length > 0 ? text : key
     }
 
+    // 问候语跟随本机时钟，不写死“下午好”；tick 仅用于让绑定随 clockTick 刷新。
+    function greetingText(tick) {
+        var hour = new Date().getHours()
+        if (hour < 5) return "夜深了"
+        if (hour < 9) return "早上好"
+        if (hour < 12) return "上午好"
+        if (hour < 14) return "中午好"
+        if (hour < 18) return "下午好"
+        return "晚上好"
+    }
+
     // i18n 文案里的 %1..%n 由事件参数按序填充（事件参数均非敏感）。
     function fillArguments(text, args) {
         if (!args || !text) return text
@@ -163,7 +174,8 @@ AppShell {
         PageHead {
             anchors.left: parent.left
             anchors.top: parent.top
-            title: "下午好，" + root.displayName
+            // 依赖 clockTick，跨过整点后问候语也会刷新。
+            title: root.greetingText(root.clockTick) + "，" + root.displayName
             subtitle: root.hasBackend && app.auth.online
                       ? "校园网已连接，这里是本次连接的真实概况。"
                       : "当前未连接校园网，登录后恢复外网访问。"
@@ -230,7 +242,7 @@ AppShell {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Txt {
-                    text: "Portal 认证 · 教育网"
+                    text: "Portal 认证 · 校园网"
                     size: Theme.textXs
                     tone: "muted"
                     anchors.verticalCenter: parent.verticalCenter

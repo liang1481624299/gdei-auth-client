@@ -74,6 +74,16 @@ QString AppController::qtVersion() const {
     return QString::fromLatin1(qVersion());
 }
 
+QString AppController::secretBackend() const {
+#ifdef Q_OS_WIN
+    return QStringLiteral("Windows DPAPI");
+#elif defined(Q_OS_MACOS)
+    return QStringLiteral("macOS Keychain");
+#else
+    return QStringLiteral("本机加密存储");
+#endif
+}
+
 void AppController::applyTheme(int mode) {
     m_config->setThemeMode(mode);
     m_config->save();

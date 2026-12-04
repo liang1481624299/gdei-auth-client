@@ -96,6 +96,7 @@ C++ 侧错误码（经 `recognized(requestId, text, error)` 回传，`error` 为
 ## 7. 打包与依赖约束 / Packaging
 
 - ddddocr 为**可选桌面依赖**：开发机按 `requirements-ocr.txt` 安装联调；打包分发不强制携带 Python 运行时与模型。
+- macOS `.app` 会随包携带 `Contents/scripts/python/ocr_bridge.py`（`CMakeLists.txt` 安装规则）；Python 解释器与 `ddddocr` 仍由本机提供。两者任一缺失时设备页按设计降级为人工验证码，不阻塞 CAS 登录、内网发现与本机台账。
 - 依赖构成：`ddddocr`（含内置 ONNX 模型）、`onnxruntime`（CPU）、`opencv-python`、`Pillow`、`numpy`；均为本地推理，无外网调用。
 - Android 包**不携带**本侧车与任何 Python 运行时；对应能力为编译期桩。
 - 若后续决定随包携带 Python 运行时，需重新评估体积、签名与各平台分发链路（当前未纳入打包脚本）。

@@ -234,6 +234,7 @@ freeOTP_secret_hidden=&userName=<username>&userPwd=<base64(password)>&userurl=&u
 
 - 成功：`302 Found → /mselfservice/user/index.jsf`，响应体为空。
 - 限制：当前客户端此门户验证码为人工手动输入；OCR 自动识别尚在调研待落地阶段（路线待拍板，见 `GAP-REPORT.md` P2-8 与待办 #39），落地前不宣称可自动登录此门户。
+- 会话边界：`JSESSIONID` 不跨客户端进程复用，每次新启动都要重新拉验证码登录；未完成验证码前设备页显示 0 台并提示「设备门户尚未连接」，这只代表 8080 门户会话未建立，不代表 CAS 登录或内网发现失败。
 
 ### 6.3 认证后页面与数据 / Authenticated pages
 

@@ -17,7 +17,8 @@ Item {
 
     signal clicked()
 
-    implicitHeight: 138
+    // IP 与在线时长各占一行，长时长不会再和 IP 挤在同一行重叠。
+    implicitHeight: 156
     height: implicitHeight
 
     Rectangle {
@@ -88,27 +89,35 @@ Item {
         x: 16
         width: parent.width - 32
         height: 1
-        y: parent.height - 36
+        y: parent.height - 54
         color: Theme.rowLine
     }
 
     Txt {
         x: 16
-        y: metaLine.y + 11
+        y: metaLine.y + 9
+        width: parent.width - 32
         text: root.ip
         size: Theme.textXs
         tone: "muted"
         font.features: { "tnum": 1 }
+        elide: Text.ElideRight
     }
 
     Row {
-        anchors.right: parent.right
-        anchors.rightMargin: 16
-        y: metaLine.y + 9
+        x: 16
+        y: metaLine.y + 27
         spacing: 3
 
         Icon { name: "clock"; iconSize: 11; tint: Theme.muted; anchors.verticalCenter: parent.verticalCenter }
-        Txt { text: root.duration; size: Theme.textXs; tone: "muted"; anchors.verticalCenter: parent.verticalCenter }
+        Txt {
+            width: root.width - 32 - 14
+            text: root.duration
+            size: Theme.textXs
+            tone: "muted"
+            elide: Text.ElideRight
+            anchors.verticalCenter: parent.verticalCenter
+        }
     }
 
     HoverHandler {

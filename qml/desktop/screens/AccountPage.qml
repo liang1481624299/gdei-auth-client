@@ -49,8 +49,15 @@ AppShell {
 
         function onAuthenticatedChanged() {
             // 成功后立刻清掉界面上的口令输入。
-            if (app.cas.authenticated)
+            if (app.cas.authenticated) {
+                var account = casAccount.text.trim()
+                var password = casPassword.text
+                if (account.length > 0)
+                    app.setLoginUsername(account)
+                if (password.length > 0)
+                    app.setLoginPassword(password)
                 casPassword.text = ""
+            }
         }
     }
 
@@ -244,7 +251,9 @@ AppShell {
 
                         Txt { text: "凭据已加密存储"; size: Theme.textSm; weight: Font.DemiBold }
                         Txt {
-                            text: "密码仅保存在本机，Windows 下使用 DPAPI 保护，不会发送给其他校园网节点。"
+                            text: "密码仅保存在本机（"
+                                  + (root.hasBackend ? app.secretBackend : "平台安全存储")
+                                  + "），不会发送给其他校园网节点。"
                             size: Theme.textXs
                             tone: "muted"
                         }
