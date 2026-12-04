@@ -22,7 +22,7 @@ Item {
         anchors.fill: parent
         radius: Theme.radiusNav
         color: root.active ? Theme.brandSoftStrong
-                           : (root.hovered ? "#EBEBEA" : "transparent")
+                           : (root.hovered ? Theme.surface2 : "transparent")
         Behavior on color { ColorAnimation { duration: Theme.dur } }
 
         // 选中态左侧竖条：left:-12，宽 3，高 18
@@ -71,7 +71,7 @@ Item {
         width: Math.max(20, counterText.implicitWidth + 10)
         height: 17
         radius: 5
-        color: Theme.surface
+        color: Theme.navCounterBg
         border.width: 1
         border.color: Theme.brandBorder
 

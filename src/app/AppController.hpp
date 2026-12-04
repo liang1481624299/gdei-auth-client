@@ -97,6 +97,7 @@ public:
     // QML 只调用门面方法；校验、内存状态与持久化统一在 C++ 完成。
     // QML calls these methods only; validation and persistence stay in C++.
     Q_INVOKABLE void applyTheme(int mode);
+    Q_INVOKABLE void applyDarkScheme(int scheme);
     Q_INVOKABLE void setLoginUsername(const QString& value);
     Q_INVOKABLE void setLoginPassword(const QString& value);
     Q_INVOKABLE void setRememberPassword(bool enabled);

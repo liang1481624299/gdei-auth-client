@@ -388,6 +388,25 @@ AppShell {
 
             SettingRow {
                 width: parent.width
+                title: "暗色配色"
+                detail: "深色模式下使用；五套方案即时生效。"
+                controlWidth: 370
+                visible: Theme.isDark
+
+                SegmentedTabs {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    items: ["A 暖石墨", "B 冷岩灰", "C 纯黑", "D 深海蓝", "E 靛夜"]
+                    currentIndex: Theme.darkScheme
+                    onSelected: function (index) {
+                        if (root.hasBackend)
+                            app.applyDarkScheme(index)
+                    }
+                }
+            }
+
+            SettingRow {
+                width: parent.width
                 title: "界面语言"
                 detail: "内置简体中文、繁体中文、英文与日文。"
                 last: true

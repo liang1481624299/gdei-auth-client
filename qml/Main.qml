@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import "desktop/theme"
 import "desktop/components"
 
 // Main.qml — 桌面版入口 / Desktop entry point.
@@ -17,7 +18,24 @@ Window {
     maximumHeight: 800
     visible: true
     title: "GDEI Connect"
-    color: "#FAFAF9"
+    color: Theme.bg
+
+    // 独立出图 / 设计走查：qml.exe qml/Main.qml --dark --scheme=1
+    // Standalone preview: force dark and a scheme without the C++ backend.
+    Component.onCompleted: {
+        var args = Qt.application.arguments
+        if (args.indexOf("--dark") >= 0)
+            Theme.forceDark = true
+        for (var i = 0; i < args.length; ++i) {
+            if (args[i].indexOf("--scheme=") === 0) {
+                Theme.previewScheme = parseInt(args[i].substring(9), 10)
+            } else if (args[i].indexOf("--screen=") === 0) {
+                var screen = args[i].substring(9)
+                if (pagePaths[screen])
+                    currentScreen = screen
+            }
+        }
+    }
 
     // ---- 路由表 / Route table ----
     readonly property var pagePaths: ({

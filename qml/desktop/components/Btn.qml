@@ -31,7 +31,7 @@ AbstractButton {
         radius: Theme.radiusCtl
         color: {
             if (root.variant === "primary")
-                return root.pressed ? "#303036" : (root.hovered ? "#303036" : Theme.text)
+                return (root.pressed || root.hovered) ? Theme.solidBtnHover : Theme.text
             if (root.variant === "blue")
                 return root.hovered ? Theme.brandHover : Theme.brand
             if (root.variant === "danger")
@@ -40,7 +40,7 @@ AbstractButton {
         }
         border.width: 1
         border.color: {
-            if (root.variant === "primary") return root.pressed || root.hovered ? "#303036" : Theme.text
+            if (root.variant === "primary") return (root.pressed || root.hovered) ? Theme.solidBtnHover : Theme.text
             if (root.variant === "blue") return root.hovered ? Theme.brandHover : Theme.brand
             if (root.variant === "danger") return Theme.dangerBorder
             return root.hovered ? Theme.lineStrong : Theme.line
@@ -61,7 +61,7 @@ AbstractButton {
                 iconSize: root.small ? 12 : 14
                 tint: {
                     if (root.variant === "primary" || root.variant === "blue")
-                        return Theme.surface
+                        return Theme.solidFg
                     if (root.variant === "danger") return Theme.danger
                     return Theme.text
                 }
@@ -75,7 +75,7 @@ AbstractButton {
                                          : (root.small ? Theme.textXs : Theme.textSm)
                 color: {
                     if (root.variant === "primary" || root.variant === "blue")
-                        return Theme.surface
+                        return Theme.solidFg
                     if (root.variant === "danger") return Theme.danger
                     return Theme.text
                 }

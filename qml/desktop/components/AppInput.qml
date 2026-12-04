@@ -20,7 +20,7 @@ TextField {
     color: root.enabled ? Theme.text : Theme.muted
     placeholderTextColor: Theme.faint
     selectionColor: Theme.brand
-    selectedTextColor: Theme.surface
+    selectedTextColor: Theme.solidFg
 
     background: Rectangle {
         radius: Theme.radiusSm
