@@ -13,7 +13,7 @@ namespace gdei::constants {
 // ---- 应用信息 / App info ----
 inline const QString APP_NAME = "gdei-connect";
 inline const QString ORG_NAME = "GDEI";
-inline const QString APP_VERSION = "0.3.3";
+inline const QString APP_VERSION = "0.3.6";
 
 // ---- 门户地址 / Portal endpoints ----
 inline const QString DEFAULT_HOST = "nac.gdei.edu.cn";
