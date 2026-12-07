@@ -23,9 +23,9 @@ concurrency:
 jobs:
   dmg:
     name: Build arm64 DMG
-    # macos-14 起为 Apple Silicon；显式指定避免 macos-latest 漂移。
-    # macos-14+ are Apple Silicon runners; pin it so macos-latest cannot drift.
-    runs-on: macos-14
+    # macos-15 为 Apple Silicon；显式指定避免 macos-latest 漂移（macos-14 已于 2026-11-02 退役）。
+    # macos-15 is Apple Silicon; pin it so macos-latest cannot drift (macos-14 retired 2026-11-02).
+    runs-on: macos-15
     timeout-minutes: 60
 
     steps:

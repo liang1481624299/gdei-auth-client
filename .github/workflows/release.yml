@@ -23,9 +23,9 @@ jobs:
             runner: windows-latest
             arch: win64_msvc2022_64
           - target: macos
-            # Apple Silicon 专用包：macos-14 起为 M 芯片 Runner。
-            # Apple Silicon-only package: macos-14+ are M-series runners.
-            runner: macos-14
+            # Apple Silicon 专用包：macos-15 为 M 芯片 Runner（macos-14 已于 2026-11-02 退役）。
+            # Apple Silicon-only package: macos-15 is an M-series runner (macos-14 retired 2026-11-02).
+            runner: macos-15
             arch: clang_64
     runs-on: ${{ matrix.runner }}
 
