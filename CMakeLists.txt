@@ -619,6 +619,10 @@ elseif(UNIX)
     # Debian / RPM / 压缩包；Arch pkg.tar.zst 由打包脚本基于 tar 产物生成。
     set(CPACK_GENERATOR "DEB;RPM;TGZ")
     set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    # RPM 侧需显式声明许可证与分组，否则 cpack -G RPM 会告警甚至拒绝出包。
+    set(CPACK_RPM_PACKAGE_LICENSE "LGPL-3.0-or-later")
+    set(CPACK_RPM_PACKAGE_GROUP "Applications/Network")
+    set(CPACK_RPM_PACKAGE_URL "https://github.com/liang1481624299/gdei-auth-client")
 endif()
 
 include(CPack)

@@ -139,18 +139,20 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  # ---- 发行版容器：Debian 出 deb，Arch 出 tar.gz；使用系统 Qt ----
-  # Distro containers: Debian deb, Arch tar.gz; system Qt packages.
+  # ---- 发行版容器：deb（Debian 系）/ rpm（Red Hat 系）/ 自包含 tar.gz；使用系统 Qt ----
+  # Distro containers: deb (Debian family), rpm (Red Hat family), portable tar.gz; system Qt packages.
   package-linux:
     strategy:
       fail-fast: false
       matrix:
-        target: [debian, arch]
+        target: [debian, arch, rpm]
         include:
           - target: debian
             image: debian:bookworm
           - target: arch
             image: archlinux:latest
+          - target: rpm
+            image: almalinux:9
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
 
@@ -175,6 +177,17 @@ jobs:
             git base-devel cmake ninja \
             qt6-base qt6-declarative qt6-svg qt6-tools qt6-5compat
 
+      # AlmaLinux 9 + EPEL 提供 Qt6 与 rpm-build；构建基线 glibc 2.34，产物覆盖 RHEL 9/10 与 Fedora 36+。
+      # AlmaLinux 9 + EPEL provides Qt6 and rpm-build; the glibc 2.34 baseline covers RHEL 9/10 and Fedora 36+.
+      - name: Install RPM dependencies
+        if: matrix.target == 'rpm'
+        run: |
+          dnf -y install epel-release dnf-plugins-core
+          dnf -y config-manager --set-enabled crb
+          dnf -y install cmake ninja-build gcc-c++ make file rpm-build \
+            qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtsvg-devel qt6-qt5compat-devel \
+            qt6-qtdeclarative qt6-qtsvg qt6-qt5compat
+
       - name: Configure
         run: cmake -B build -DCMAKE_BUILD_TYPE=Release
 
@@ -188,39 +201,56 @@ jobs:
           cd build && cpack -G DEB -C Release
           mv *.deb ../artifacts/debian/ 2>/dev/null || true
 
-      - name: Rename Debian package (platform/arch)
-        if: matrix.target == 'debian'
+      - name: Package RPM
+        if: matrix.target == 'rpm'
+        run: |
+          cmake -E make_directory artifacts/rpm
+          cd build && cpack -G RPM -C Release
+          mv *.rpm ../artifacts/rpm/ 2>/dev/null || true
+
+      # 自包含 tar.gz：debian / arch 两个容器各出一份，分别对应各自的 glibc 基线。
+      # Portable tar.gz: one per container, each carrying its own glibc baseline.
+      - name: Package portable tarball
+        if: matrix.target == 'debian' || matrix.target == 'arch'
+        shell: bash
+        run: bash packaging/linux/deploy.sh build "artifacts/${{ matrix.target }}-portable"
+
+      # 资产名带真实 glibc 基线：Linux-glibc<ver>-x86_64.<ext>，一眼看出能在哪个世代的发行版上跑。
+      # Asset names carry the real glibc baseline: Linux-glibc<ver>-x86_64.<ext>.
+      - name: Normalize Linux asset names (glibc baseline)
+        shell: bash
         run: |
           set -euo pipefail
+          GLIBC="$(ldd --version | head -1 | awk '{print $NF}')"
+          echo "build baseline glibc: $GLIBC"
           shopt -s nullglob
-          deb=(artifacts/debian/*.deb)
-          test ${#deb[@]} -gt 0
-          mv "${deb[0]}" artifacts/debian/Debian-12-amd64.deb
-          ls -l artifacts/debian
-
-      - name: Package Arch tarball
-        if: matrix.target == 'arch'
-        shell: bash
-        run: bash packaging/linux/deploy.sh build artifacts/arch
-
-      - name: Rename Arch packages (platform/arch)
-        if: matrix.target == 'arch'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mv artifacts/arch/gdei-auth-client-linux-x64.tar.gz artifacts/arch/Arch-Linux-amd64.tar.gz
-          for f in artifacts/arch/*.pkg.tar.zst; do
-            [ -e "$f" ] || continue
-            mv "$f" artifacts/arch/Arch-Linux-amd64.pkg.tar.zst
-          done
-          ls -l artifacts/arch
+          case "${{ matrix.target }}" in
+            debian)
+              for f in artifacts/debian/*.deb; do mv "$f" "artifacts/debian/Linux-glibc${GLIBC}-x86_64.deb"; done
+              for f in artifacts/debian-portable/*.tar.gz; do mv "$f" "artifacts/debian-portable/Linux-glibc${GLIBC}-x86_64.tar.gz"; done
+              ;;
+            arch)
+              for f in artifacts/arch-portable/*.tar.gz; do mv "$f" "artifacts/arch-portable/Linux-glibc${GLIBC}-x86_64.tar.gz"; done
+              ;;
+            rpm)
+              for f in artifacts/rpm/*.rpm; do mv "$f" "artifacts/rpm/Linux-glibc${GLIBC}-x86_64.rpm"; done
+              ;;
+          esac
+          if ! ls artifacts/${{ matrix.target }}/* >/dev/null 2>&1 \
+             && ! ls artifacts/${{ matrix.target }}-portable/* >/dev/null 2>&1; then
+            echo "ERROR: no artifact produced for ${{ matrix.target }}" >&2
+            exit 1
+          fi
+          find artifacts -maxdepth 2 -type f | sort
 
       - name: Upload workflow artifacts
         if: "!startsWith(github.ref, 'refs/tags/')"
         uses: actions/upload-artifact@v4
         with:
           name: dist-${{ matrix.target }}
-          path: artifacts/${{ matrix.target }}/
+          path: |
+            artifacts/${{ matrix.target }}/
+            artifacts/${{ matrix.target }}-portable/
           retention-days: 7
 
       - name: Upload to Release
@@ -229,8 +259,9 @@ jobs:
         with:
           files: |
             artifacts/debian/*.deb
-            artifacts/arch/*.tar.gz
-            artifacts/arch/*.pkg.tar.zst
+            artifacts/rpm/*.rpm
+            artifacts/debian-portable/*.tar.gz
+            artifacts/arch-portable/*.tar.gz
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
