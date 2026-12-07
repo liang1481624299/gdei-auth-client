@@ -61,6 +61,18 @@ jobs:
         shell: pwsh
         run: pwsh -File packaging/windows/deploy.ps1 -BuildDir build -DistDir artifacts/windows -QmlDir qml
 
+      # 统一产物命名：平台 + 架构 + 扩展名，下载时一眼能分辨。
+      # Uniform asset naming: platform + arch + extension so users can pick the right download.
+      - name: Rename Windows package (platform/arch)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          $src = "artifacts/windows/gdei-auth-client-windows-x64.zip"
+          $dst = "artifacts/windows/Windows-10-x86_64.zip"
+          if (-not (Test-Path -LiteralPath $src)) { throw "missing $src" }
+          Move-Item -LiteralPath $src -Destination $dst -Force
+          Get-Item -LiteralPath $dst | Select-Object Name, Length
+
       # macOS 走一键脚本：内置 OCR 运行时、arm64 编译、签名校验与 dmg 一次完成。
       # macOS uses the one-shot script: bundled OCR runtime, arm64 build, signature check, dmg.
       - name: Cache macOS OCR runtime
@@ -93,8 +105,8 @@ jobs:
           hdiutil verify artifacts/macos/gdei-auth-client-macos.dmg
 
           cd artifacts/macos
-          mv gdei-auth-client-macos.dmg gdei-auth-client-macos-arm64.dmg
-          shasum -a 256 gdei-auth-client-macos-arm64.dmg > gdei-auth-client-macos-arm64.dmg.sha256
+          mv gdei-auth-client-macos.dmg macOS-15-arm64.dmg
+          shasum -a 256 macOS-15-arm64.dmg > macOS-15-arm64.dmg.sha256
 
       # 非标签触发（workflow_dispatch 冒烟）：产物作为工作流归档，不挂 Release。
       # Non-tag runs keep artifacts only; exclude the 250 MB OCR runtime and staging tree.
@@ -112,8 +124,8 @@ jobs:
         with:
           name: dist-macos-arm64
           path: |
-            artifacts/macos/gdei-auth-client-macos-arm64.dmg
-            artifacts/macos/gdei-auth-client-macos-arm64.dmg.sha256
+            artifacts/macos/macOS-15-arm64.dmg
+            artifacts/macos/macOS-15-arm64.dmg.sha256
           retention-days: 7
 
       - name: Upload to Release
@@ -176,10 +188,32 @@ jobs:
           cd build && cpack -G DEB -C Release
           mv *.deb ../artifacts/debian/ 2>/dev/null || true
 
+      - name: Rename Debian package (platform/arch)
+        if: matrix.target == 'debian'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          deb=(artifacts/debian/*.deb)
+          test ${#deb[@]} -gt 0
+          mv "${deb[0]}" artifacts/debian/Debian-12-amd64.deb
+          ls -l artifacts/debian
+
       - name: Package Arch tarball
         if: matrix.target == 'arch'
         shell: bash
         run: bash packaging/linux/deploy.sh build artifacts/arch
+
+      - name: Rename Arch packages (platform/arch)
+        if: matrix.target == 'arch'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mv artifacts/arch/gdei-auth-client-linux-x64.tar.gz artifacts/arch/Arch-Linux-amd64.tar.gz
+          for f in artifacts/arch/*.pkg.tar.zst; do
+            [ -e "$f" ] || continue
+            mv "$f" artifacts/arch/Arch-Linux-amd64.pkg.tar.zst
+          done
+          ls -l artifacts/arch
 
       - name: Upload workflow artifacts
         if: "!startsWith(github.ref, 'refs/tags/')"
@@ -324,12 +358,12 @@ jobs:
         run: |
           cmake -E make_directory artifacts/android
           if [ "$ANDROID_SIGNING_ENABLED" = "1" ]; then
-            SUFFIX="release-signed"
+            OUT="Android-arm64-v8a_x86_64.apk"
           else
-            SUFFIX="release-unsigned"
+            OUT="Android-arm64-v8a_x86_64-unsigned.apk"
           fi
-          cp build-android/android-build/gdei-auth-client.apk \
-            "artifacts/android/gdei-auth-client-android-arm64-v8a-x86_64-${SUFFIX}.apk"
+          cp build-android/android-build/gdei-auth-client.apk "artifacts/android/${OUT}"
+          ls -l artifacts/android
 
       - name: Upload Android Release APK (experimental)
         uses: actions/upload-artifact@v4

@@ -135,9 +135,11 @@ gdei-auth-client/
 |---|---|---|
 | Windows | `scripts/build-windows.ps1` | `artifacts/windows/gdei-auth-client/`（自包含目录）+ `.zip` |
 | macOS | `scripts/build-macos.sh` | `artifacts/macos/gdei-auth-client-macos.dmg` |
-| macOS（Apple Silicon） | `release.yml`（tag）/ `.github/workflows/macos-arm64.yml`（CI） | `gdei-auth-client-macos-arm64.dmg` + `.sha256`（arm64 主程序与内置 OCR 运行时） |
+| macOS（Apple Silicon） | `release.yml`（tag）/ `.github/workflows/macos-arm64.yml`（CI） | Release 资产 `macOS-15-arm64.dmg` + `.sha256`（arm64 主程序与内置 OCR 运行时） |
 | Linux（Debian / Arch） | `scripts/build-linux.sh` | `artifacts/arch/gdei-auth-client-linux-x64/` + `.tar.gz`（目标机无需装 Qt） |
-| Android | `scripts/build-android.ps1` | 本地出单 ABI debug APK；CI / Release 出双 ABI 合并包，按签名状态命名 signed / unsigned。需 Qt for Android + SDK/NDK + JDK17 |
+| Android | `scripts/build-android.ps1` | 本地出单 ABI debug APK；CI / Release 出双 ABI 合并包 `Android-arm64-v8a_x86_64.apk`（未签名时 `...-unsigned.apk`）。需 Qt for Android + SDK/NDK + JDK17 |
+
+Release（tag 推送）资产按「平台 + 架构 + 扩展名」统一命名，对照表见 `packaging/README.md#发布产物命名--asset-naming`。
 
 macOS 脚本会把独立的 Python + `ddddocr` 运行时下载到 `artifacts/macos/ocr-runtime` 并打进 `.app`（`Contents/Resources/python`），因此 DMG 约 189 MB；首次构建需联网下载运行时，之后命中标记会跳过。设置 `GDEI_SKIP_OCR_RUNTIME=1` 可跳过内置。
 
